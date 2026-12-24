@@ -38,6 +38,7 @@ All of these were tried on the Arch computer, in an invisible window with a thro
 | | Half-written file, or a file with missing colours (`broken-colours`, `missing-colours`) | Works, built-in colours fill the gaps |
 | | Matugen with Plasma's wallpaper, or without a wallpaper (`wallpaper`, `no-wallpaper`) | Works |
 | | Light, dark, and switching while an app is open (`light`, `dark`, `switch`) | Works |
+| | A main colour (`main-colour`), or light chosen while the shell made dark colours (`other-mode`) | Works |
 | Fonts and icons | Google Sans Flex and Material Symbols not installed | Works, both are included |
 | | Font size 16 (`large-fonts`) | Works with limits: the closing bracket after the frequency is cut off in the Wi-Fi details |
 | | Another icon theme, or none set (`other-icons`, `normal`) | Works |
@@ -47,6 +48,10 @@ All of these were tried on the Arch computer, in an invisible window with a thro
 | Desktops | Plasma, Hyprland, GNOME (`plasma`, `no-platform-theme`, `gnome`) | Works. Only the desktop's variables were set, except for Hyprland, which is used daily |
 | | GNOME switching from light to dark (`gnome-switch`) | Works with a pretend desktop portal; not tested in real GNOME |
 | | Without the `plasma-integration` package (`no-kde-theme`) | Works with limits: some icons stay KDE's and small text is larger |
+| Installed | The normal commands open the skins (`default-apps`) | Works |
+| | System Settings in KDE's normal style with our page added, light and dark (`page-only`) | Works |
+| | Turning the skins off and on from the page in both styles, updating and uninstalling (`install_test.sh`) | Works |
+| | Our page is missing, cannot be built or crashes (`install_test.sh`) | System Settings opens without it |
 | Folders | Spaces, quotes and non-English letters (`odd-path`) | Works |
 | | Read-only project folder (`read-only-project`) | Works |
 | | Cache that cannot be written, full disk (`no-cache`, `full-disk`) | Normal app |
@@ -81,12 +86,14 @@ An update of Qt or KDE can still break the skin. These things keep the app usabl
 
 - **The skin cannot be built or loaded.** After each build, a small program loads the style and each restyled part once. If one fails, the normal app opens.
 - **The app crashes while starting.** The normal app opens. The next start tries the skin again.
+- **The Katerial Reskin page crashes** in System Settings without the skin. System Settings opens again without the page.
 - **A failed build** is not repeated at every start. It is tried again after an update, after something was installed, or the next day.
 
 These things are not protected:
 
 - **It looks wrong.** The checks notice parts that do not load, not parts that look bad. An update can move a card, cut a text or leave one part in KDE's own look.
 - **A crash later on**, more than 5 seconds after the start, or a freeze. Open the normal app from your menu then.
+- **The skin's folder was deleted by hand.** The menu entries and commands that lead to it stop working, always including System Settings. Run `install.sh` or `uninstall.sh` from the project folder to repair it.
 - **An update while an app is open.** Close and open the app after updating.
 
 ## Where the skin depends on the inside of Qt and KDE
@@ -104,6 +111,8 @@ These are not promised to stay the same, so look here first after an update that
 | System Monitor's faces, legends and table cells: `rowHovered`, `maximumValueWidth` | `ScrollView.qml`, `kirigami/AbstractCard.qml` | Tables and charts keep a plainer look |
 | `KIconTheme::forceThemeForTests`, which sets the icon theme for one app | `style/katerial.cpp` | The skin does not build: normal app |
 | `KDE_COLOR_SCHEME_PATH`, which gives one app its own colours | `style/theme.h` | Some colours in Qt Quick pages stay KDE's |
+| Where System Settings looks for pages, and its category "themes" | `settings/` | The Katerial Reskin page is missing |
+| System Settings loads extra pages from `QT_PLUGIN_PATH` | `normal.sh`, `launch.sh` | The Katerial Reskin page is missing |
 | `KDE_KIRIGAMI_FORMS_STYLE=cards` | `launch.sh` | New KDE forms get KDE's own look |
 
 Reduced so far: folders come from Qt's own settings instead of fixed Arch paths, the icon and symbol fonts are included, and KDE's platform theme is always loaded, so apps get the same parts on each desktop.
@@ -114,7 +123,8 @@ Reduced so far: folders come from Qt's own settings instead of fixed Arch paths,
 - Touchscreens, pens and screen readers.
 - Several monitors, above all with different scales.
 - Real Plasma and GNOME sessions, with their own panels and window borders.
-- Saving settings with Apply, OK or Reset. The tests never press them.
+- Saving settings with Apply, OK or Reset. The tests only press Apply on our own page, in a throwaway home folder.
+- The app menus of Plasma and other desktops, and KRunner. The tests check the menu entries, but do not click them.
 
 ### Checklist for volunteers
 
@@ -122,7 +132,7 @@ Copy this into an issue and fill it in. Do not include your real name, networks 
 
 1. Distro, desktop, Wayland or X11, graphics card and display scale.
 2. Versions of Plasma, KDE Frameworks and Qt, from System Settings → About this System.
-3. Open each of the six apps from `src/skins/`. Does it open with the skin, and is any message shown?
+3. Install, and open each of the six apps from your menu. Does it open with the skin, and is any message shown?
 4. Scroll one long page, open a dropdown and a dialog, and make the window narrow. Is anything cut off, flickering or unreadable?
 5. Change between light and dark while an app is open. Do the colours follow?
 6. With several monitors, move the window to each one. Does the text stay sharp?

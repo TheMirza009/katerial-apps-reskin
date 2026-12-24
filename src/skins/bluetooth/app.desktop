@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Bluetooth
+Icon=preferences-system-bluetooth
+Exec=kcmshell6 kcm_bluetooth
+Categories=Qt;KDE;Settings;HardwareSettings;

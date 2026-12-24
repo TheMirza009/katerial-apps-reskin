@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Opens an installed app with the shared Material 3 skin. Changes nothing on the system.
 #   launch.sh <app folder> <command> [arguments]
+#   launch.sh --build        only builds the skin, if that is needed
 # The app folder may hold a theme.qss.in with extra rules for that app. An app that shows
 # another one inside it can load that one's rules too, by setting KATERIAL_ALSO to its folder.
-# Whatever goes wrong with the skin, the normal app opens instead.
+# Whatever goes wrong with the skin, the normal app opens instead, or its normal.sh if the folder has one.
 set -eo pipefail
 shared="$(cd "$(dirname "$0")" && pwd)"
+source "$shared/common.sh"
+quiet=""
+if [[ "$1" == --build ]]; then quiet=yes; set -- "$shared/.." true; fi
 app="$1"; shift
-command=("$@")
+command=("$(real_command "$1")" "${@:2}")
+normal=("${command[@]}")
+[[ ! -x "$app/normal.sh" ]] || normal[0]="$app/normal.sh"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/katerial-reskin"
 build="$cache/build"
 
@@ -15,18 +21,14 @@ build_space=30 # MB that a build needs
 
 # ── The normal app ───────────────────────────────────────────────────────────
 
-say() {
-    echo "Katerial Reskin: $1" >&2
-    { notify-send -a "Katerial Reskin" "Katerial Reskin" "$1" || kdialog --title "Katerial Reskin" --passivepopup "$1" 10; } >/dev/null 2>&1 &
-}
-
 open_normal() {
     trap - EXIT
+    [[ -z "$quiet" ]] || { say "$1"; exit 1; }
     say "Opened the normal app. $1"
-    exec "${command[@]}"
+    exec "${normal[@]}"
 }
 
-if ! command -v "$1" >/dev/null; then
+if [[ -z "${command[0]}" ]]; then
     say "$1 is not installed."
     wait
     exit 127
@@ -56,8 +58,8 @@ build_skin() {
     [[ "$(df -Pm "$cache" | awk 'NR == 2 { print $4 }')" -ge $build_space ]] || open_normal "There is no space left to build the skin."
     say "Building the skin. This takes a moment and is only needed after an update."
     rm -rf "$new"
-    if cmake -S "$shared/style" -B "$new" -DCMAKE_BUILD_TYPE=Release && cmake --build "$new" --parallel \
-        && (skin "$new"; QT_QPA_PLATFORM=offscreen timeout 60 "$new/check" "$shared/style/check.qml"); then
+    if cmake -S "$shared/style" -B "$new" -DCMAKE_BUILD_TYPE=Release && cmake --build "$new" --parallel "$(nproc)" \
+        && (skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$new/check" "$shared/style/check.qml"); then
         rm -rf "$build"
         mv "$new" "$build"
         echo "$versions" >"$build/versions"
@@ -86,7 +88,7 @@ skin() {
         [[ ! -f "$folder/theme.qss.in" ]] || KATERIAL_QSS+=":$folder/theme.qss.in"
     done
     # WIDGETS
-    export QT_PLUGIN_PATH="$1/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+    export QT_PLUGIN_PATH="$1/plugins:$1/page${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
     export QT_STYLE_OVERRIDE=Katerial # Kirigami also uses it as the name of the Quick style
     export QT_QPA_PLATFORMTHEME=kde # KDE's settings, dialogs and icons, also outside Plasma
     # QT QUICK
@@ -109,6 +111,7 @@ if ! is_built; then
     exec 9>&-
     is_built || open_normal "$(why_failed "$cache/build.log")"
 fi
+[[ -z "$quiet" ]] || { trap - EXIT; exit 0; }
 
 # Icons without a Material symbol, such as those of apps, come from the user's own icon theme.
 theme="$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null || true)"
@@ -132,8 +135,6 @@ status=0
 (skin "$build"; exec "${command[@]}") || status=$?
 if [[ -f "$KATERIAL_STARTING" ]]; then
     rm "$KATERIAL_STARTING"
-    case $status in 132 | 133 | 134 | 135 | 136 | 139 | 253 | 255) # crash signals, and KDE's crash handler
-        open_normal "It crashed while starting with the skin." ;;
-    esac
+    ! crashed $status || open_normal "It crashed while starting with the skin."
 fi
 exit $status

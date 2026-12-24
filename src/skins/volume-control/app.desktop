@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Volume Control
+Icon=multimedia-volume-control
+Exec=pavucontrol-qt
+Categories=Qt;AudioVideo;Audio;Mixer;Settings;

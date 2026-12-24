@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Wi-Fi & Ethernet
+Icon=preferences-system-network
+Exec=kcmshell6 kcm_networkmanagement
+Categories=Qt;KDE;Settings;HardwareSettings;

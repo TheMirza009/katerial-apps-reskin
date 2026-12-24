@@ -123,6 +123,7 @@ network-wireless-hotspot = wifi_tethering
 preferences-online-accounts internet-services = cloud
 preferences-desktop-theme-global = palette
 preferences-desktop-color color-profile = colors
+katerial-reskin = magic_button
 color-picker = colorize
 preferences-desktop-theme-applications = widgets
 preferences-desktop-plasma-theme plasma = style

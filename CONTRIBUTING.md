@@ -9,7 +9,7 @@
 
 ## Adding an app
 
-1. Copy `src/skins/bluetooth/run.sh` to a new folder in `src/skins/` and change the command.
+1. Copy `src/skins/bluetooth/run.sh` and `app.desktop` to a new folder in `src/skins/`. Change the command in both, and the name and icon in `app.desktop`: the installer and the Katerial Reskin page use them.
 2. Add a `theme.qss.in` there only if the app needs its own rules.
 3. Update the app's row, the count and the version in [README.md](README.md).
 
@@ -22,6 +22,7 @@ Run these after every step of the work, and look at the pictures: the scripts no
 ```sh
 src/tests/compat.sh                 # all set-ups, takes a while
 src/tests/compat.sh normal light    # only these; --list shows them all
+src/tests/install_test.sh           # installing, the Katerial Reskin page, updating and uninstalling
 src/tests/speed.sh                  # start time and memory, with and without the skin
 ```
 
@@ -37,7 +38,7 @@ src/tests/drive.sh "wait 4000;click 700 250;wait 500;shot /tmp/page.png;quit" sr
 
 - Put `QT_SCALE_FACTOR=1.8` in front to imitate a narrow window.
 - Add `--fake-bluetooth` right after `drive.sh` for pretend Bluetooth devices.
-- Settings go to a throwaway folder, but the network, user accounts, sound and displays are real. Do not press Apply or OK there.
+- Settings go to a throwaway folder, but the network, user accounts, sound and displays are real. Do not press Apply or OK there. The Katerial Reskin page also writes to your home folder, so only press Apply on it with `HOME` set to a throwaway folder, as `install_test.sh` does. The page must look right with the skin and in KDE's normal style, so do not use the skin's own controls, icons or variables in it.
 - Do not put real names, networks or addresses in screenshots.
 
 ## Bugs

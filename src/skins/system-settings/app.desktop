@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=System Settings
+Icon=preferences-system
+Exec=systemsettings
+Categories=Qt;KDE;Settings;

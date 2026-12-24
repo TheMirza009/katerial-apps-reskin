@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Also read by style/theme.h, menu.sh and command.sh. -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name="katerialreskinrc"/>
+    <group name="Colours">
+        <entry name="Mode" type="String"><default>system</default></entry> <!-- system, light or dark -->
+        <entry name="Source" type="String"><default>wallpaper</default></entry> <!-- wallpaper or built-in -->
+        <entry name="MainColour" type="String"/> <!-- empty is the palette's own blue -->
+    </group>
+    <group name="Default">
+        <entry name="Apps" type="StringList"/> <!-- folders in skins/ whose skin opens by default -->
+    </group>
+</kcfg>

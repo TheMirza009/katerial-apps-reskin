@@ -23,6 +23,7 @@ at_once="${AT_ONCE:-5}" # apps open at the same time
 shell_colours='.local/state/quickshell/user/generated/colors.json'
 hide() { for file in "$@"; do [[ ! -e "$file" ]] || sandbox+=" --ro-bind /dev/null '$file'"; done; }
 use_shell_colours() { mkdir -p "$home/$(dirname "$shell_colours")"; cat >"$home/$shell_colours"; }
+use_settings() { printf "$1" >"$home/.config/katerialreskinrc"; } # what the Katerial Reskin page saves
 use_scheme() { cat "/usr/share/color-schemes/$1.colors" >>"$home/.config/kdeglobals"; }
 without() { # <command ...>: they are not installed. bash also finds files it cannot run, so hiding them is not enough.
     mkdir -p "$home/bin"
@@ -76,6 +77,10 @@ exec "$@"
 EOF
     chmod +x "$wrapper"
 }
+about[main-colour]="A green main colour is chosen on the Katerial Reskin page"
+case_main-colour() { use_settings '[Colours]\nSource=built-in\nMainColour=#4a8a3c\n'; no_matugen; }
+about[other-mode]="Light is chosen, but the shell made dark colours"
+case_other-mode() { use_shell_colours <"$source_folder/shared/palettes/dark.json"; use_settings '[Colours]\nMode=light\n'; }
 # FONTS AND ICONS
 about[large-fonts]="A font size of 16"
 case_large-fonts() { printf '[General]\nfont=Noto Sans,16,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nmenuFont=Noto Sans,16,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nsmallestReadableFont=Noto Sans,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n' >"$home/.config/kdeglobals"; no_matugen; }
@@ -107,6 +112,19 @@ about[no-cache]="The cache folder cannot be written"
 case_no-cache() { want=normal; new_cache; mkdir "$cache"; sandbox+=" --ro-bind '$cache' '$cache'"; }
 about[full-disk]="The disk is full"
 case_full-disk() { want=normal; new_cache; mkdir "$cache"; sandbox+=" --size 2000000 --tmpfs '$cache'"; }
+# INSTALLED
+installed() { # <--yes or --no>
+    cache="$home/.cache"
+    "$source_folder/../install.sh" "$1" >"$folder/install.log" 2>&1
+    export PATH="$home/.local/bin:$PATH"
+    wrapper="$home/normal" # opens the normal command instead of run.sh
+    printf '#!/usr/bin/env bash\nexec $(sed -n "s/^Exec=//p" "$(dirname "$1")/app.desktop") %s\n' "${2:-}" >"$wrapper"
+    chmod +x "$wrapper"
+}
+about[default-apps]="Installed, and the normal commands open the skins"
+case_default-apps() { no_matugen; installed --yes; }
+about[page-only]="Installed with the skins off: System Settings is normal, dark, with our page and wallpaper colours"
+case_page-only() { apps=system-settings; case_wallpaper; use_scheme BreezeDark; installed --no kcm_katerialreskin; }
 # DISPLAY
 for scale in 1.25 1.5 2; do
     about[scale-$scale]="Display scale $scale"
@@ -151,15 +169,16 @@ case_crash() {
     sed -i 's|^        loadFonts();|&\n        if (!QCoreApplication::applicationFilePath().endsWith("check")) abort();|' "$project/shared/style/katerial.cpp"
 }
 
-groups_colours="shell-colours broken-colours missing-colours wallpaper no-wallpaper light dark switch"
+groups_colours="shell-colours broken-colours missing-colours wallpaper no-wallpaper light dark switch main-colour other-mode"
 groups_fonts="large-fonts other-icons"
 groups_settings="no-animations kvantum qt6ct no-platform-theme gnome gnome-switch plasma no-kde-theme"
 groups_folders="odd-path read-only-project no-cache full-disk"
+groups_installed="default-apps page-only"
 groups_display="scale-1.25 scale-1.5 scale-2 x11"
 groups_languages="german urdu arabic japanese"
 groups_missing="no-cmake no-compiler no-dev-files no-app"
 groups_updates="update build-fails part-fails crash"
-everything="normal $groups_colours $groups_fonts $groups_settings $groups_folders $groups_display $groups_languages $groups_missing $groups_updates"
+everything="normal $groups_colours $groups_fonts $groups_settings $groups_folders $groups_installed $groups_display $groups_languages $groups_missing $groups_updates"
 
 # ── Running ──────────────────────────────────────────────────────────────────
 
@@ -187,7 +206,7 @@ prepare() { # <case>: writes the "setup" file
     mkdir -p "$home/.config"
     (
         export HOME="$home"
-        unset KDE_FULL_SESSION KDE_SESSION_VERSION
+        unset KDE_FULL_SESSION KDE_SESSION_VERSION XDG_DATA_HOME XDG_CONFIG_HOME
         "case_$1"
         export XDG_CACHE_HOME="$cache" KATERIAL_TEST_CONFIG="$home/.config" KATERIAL_TEST_SANDBOX="$sandbox" XDG_STATE_HOME="$home/.local/state" KATERIAL_TEST_TIMEOUT
         printf 'unset XDG_DATA_HOME\n' >"$folder/setup"

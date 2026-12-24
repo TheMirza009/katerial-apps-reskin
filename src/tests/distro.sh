@@ -9,31 +9,31 @@ set -euo pipefail
 project="$(cd "$(dirname "$0")/../.." && pwd)"
 source /etc/os-release
 cases=("$@")
-[[ $# -gt 0 ]] || cases=(normal light plasma gnome no-platform-theme scale-1.5 x11 no-cmake no-dev-files update build-fails part-fails crash)
+[[ $# -gt 0 ]] || cases=(normal light plasma gnome no-platform-theme scale-1.5 x11 default-apps page-only no-cmake no-dev-files update build-fails part-fails crash)
 
 # ── Packages ─────────────────────────────────────────────────────────────────
 
 case " $ID ${ID_LIKE:-} " in
 *" arch "*)
-    pacman -Syu --noconfirm --needed cmake gcc make qt6-base qt6-declarative kirigami kiconthemes kconfig \
+    pacman -Syu --noconfirm --needed cmake gcc make qt6-base qt6-declarative kirigami kiconthemes kconfig kcmutils \
         systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt \
         cage grim bubblewrap python-gobject kde-cli-tools accountsservice xorg-xwayland noto-fonts imagemagick mesa pipewire-pulse wireplumber \
         matugen plasma-workspace-wallpapers kvantum qt6ct
     [[ $# -gt 0 ]] || cases+=(wallpaper kvantum qt6ct) ;;
 *" fedora "*)
-    dnf install -y cmake gcc-c++ make qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel \
+    dnf install -y cmake gcc-c++ make qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel kf6-kcmutils-devel \
         plasma-systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt \
         cage grim bubblewrap python3-gobject kde-cli-tools dbus-daemon accountsservice xorg-x11-server-Xwayland google-noto-sans-fonts ImageMagick \
         mesa-dri-drivers pipewire-pulseaudio wireplumber findutils gawk util-linux diffutils procps-ng ;;
 *" suse "*)
-    zypper --non-interactive install cmake gcc-c++ make qt6-base-devel qt6-base-private-devel qt6-declarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel \
+    zypper --non-interactive install cmake gcc-c++ make qt6-base-devel qt6-base-private-devel qt6-declarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel kf6-kcmutils-devel \
         systemsettings6 plasma6-systemmonitor plasma6-nm bluedevil6 plasma6-workspace plasma6-desktop plasma6-integration-plugin pavucontrol-qt \
         cage grim bubblewrap python3-gobject kde-cli-tools6 dbus-1-daemon accountsservice xwayland noto-sans-fonts ImageMagick \
         Mesa-dri pipewire-pulseaudio wireplumber findutils gawk util-linux diffutils procps ;;
 *" debian "*)
     export DEBIAN_FRONTEND=noninteractive
-    kirigami=(libkirigami-dev libkf6iconthemes-dev libkf6config-dev)
-    [[ "$ID" != neon ]] || kirigami=(kf6-kirigami-dev kf6-kiconthemes-dev kf6-kconfig-dev)
+    kirigami=(libkirigami-dev libkf6iconthemes-dev libkf6config-dev libkf6kcmutils-dev)
+    [[ "$ID" != neon ]] || kirigami=(kf6-kirigami-dev kf6-kiconthemes-dev kf6-kconfig-dev kf6-kcmutils-dev)
     apt-get update
     apt-get install -y cmake g++ make qt6-base-dev qt6-base-private-dev qt6-declarative-dev "${kirigami[@]}" \
         systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt \
@@ -50,7 +50,7 @@ mkdir -p /run/dbus
 [[ -e /run/dbus/system_bus_socket ]] || dbus-daemon --system --fork
 rm -rf /home/tester/skin
 mkdir /home/tester/skin
-cp -r "$project/src" /home/tester/skin/
+cp -r "$project"/{src,install.sh,uninstall.sh,LICENSE} /home/tester/skin/
 rm -rf /home/tester/skin/src/build
 chown -R tester: /home/tester/skin
 
@@ -65,6 +65,7 @@ tests=/home/tester/skin/src/tests
 } | sort -u | tee /tmp/summary
 result=0
 run "$tests/compat.sh" "${cases[@]}" 2>&1 | tee -a /tmp/summary || result=1
+run "$tests/install_test.sh" 2>&1 | tee -a /tmp/summary || result=1
 
 out="$project/src/build/pictures"
 mkdir -p "$out"

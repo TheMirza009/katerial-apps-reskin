@@ -11,7 +11,7 @@ endmacro()
 set(oldest_qt 6.8)
 set(oldest_frameworks 6.13)
 find_package(Qt6 QUIET COMPONENTS Widgets Qml Quick DBus)
-foreach(package Qt6 KF6KirigamiPlatform KF6IconThemes KF6Config)
+foreach(package Qt6 KF6KirigamiPlatform KF6IconThemes KF6Config KF6CoreAddons KF6KCMUtils)
     find_package(${package} QUIET)
     if(NOT ${package}_FOUND)
         stop("The skin needs the development files of ${package} to build itself. Please install them.")
@@ -30,6 +30,8 @@ set_target_properties(katerial PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINA
 # Loads the finished skin once, see launch.sh
 add_executable(check check.cpp)
 target_link_libraries(check PRIVATE Qt6::Widgets Qt6::Quick)
+
+add_subdirectory(../settings "${CMAKE_BINARY_DIR}/settings")
 
 # The icon theme, drawn from the symbol font
 set(icons "${CMAKE_CURRENT_SOURCE_DIR}/../icons")

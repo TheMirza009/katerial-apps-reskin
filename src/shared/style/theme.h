@@ -18,6 +18,7 @@
 #include <QStyleHints>
 #include <QTemporaryFile>
 #include <QTimer>
+#include <cmath>
 #include <memory>
 #include <utility>
 
@@ -33,9 +34,52 @@ inline QColor mix(const QColor &a, const QColor &b, qreal amountOfB) {
                             a.blueF() + (b.blueF() - a.blueF()) * t, a.alphaF() + (b.alphaF() - a.alphaF()) * t);
 }
 
+/// A colour in Oklab, where a new hue keeps the lightness that the eye sees, so text stays readable.
+struct Oklab {
+    float lightness, a, b;
 
-/// The colours in use. The shell's wallpaper colours come first. Without them it is dark.json or light.json
-/// in KATERIAL_PALETTES, whichever fits the system. Follows changes while the app is open.
+    static Oklab from(const QColor &color) {
+        const auto linear = [](float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); };
+        const float r = linear(color.redF()), g = linear(color.greenF()), b = linear(color.blueF());
+        const float l = std::cbrt(0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b);
+        const float m = std::cbrt(0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b);
+        const float s = std::cbrt(0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b);
+        return { 0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s, 1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s,
+                 0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s };
+    }
+
+    QColor toColor() const {
+        const auto cube = [](float x) { return x * x * x; };
+        const float l = cube(lightness + 0.3963377774f * a + 0.2158037573f * b);
+        const float m = cube(lightness - 0.1055613458f * a - 0.0638541728f * b);
+        const float s = cube(lightness - 0.0894841775f * a - 1.2914855480f * b);
+        const auto screen = [](float c) { return qBound(0.0f, c <= 0.0031308f ? 12.92f * c : 1.055f * std::pow(c, 1 / 2.4f) - 0.055f, 1.0f); };
+        return QColor::fromRgbF(screen(4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s),
+                                screen(-1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s),
+                                screen(-0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s));
+    }
+
+    float strength() const { return std::hypot(a, b); }
+    float hue() const { return std::atan2(b, a); }
+};
+
+/// The same palette around another main colour. Errors stay red.
+inline QHash<QString, QColor> tinted(QHash<QString, QColor> palette, const QColor &main) {
+    if (!main.isValid()) return palette;
+    const Oklab from = Oklab::from(palette.value("primary")), to = Oklab::from(main);
+    const float turn = to.hue() - from.hue(), strength = std::min(1.0f, to.strength() / from.strength());
+    for (auto it = palette.begin(); it != palette.end(); ++it) {
+        if (it.key().contains("error")) continue;
+        const Oklab old = Oklab::from(it.value());
+        it.value() = Oklab { old.lightness, strength * (old.a * std::cos(turn) - old.b * std::sin(turn)),
+                             strength * (old.a * std::sin(turn) + old.b * std::cos(turn)) }.toColor();
+    }
+    return palette;
+}
+
+/// The colours in use, as chosen on the Katerial Reskin page. By default the shell's wallpaper colours come
+/// first. Without them it is dark.json or light.json in KATERIAL_PALETTES, whichever fits the system.
+/// Follows changes while the app is open.
 class Theme : public QObject {
     Q_OBJECT
 public:
@@ -46,7 +90,10 @@ public:
         reload.setInterval(100); // the generator may still be writing
         connect(&reload, &QTimer::timeout, this, &Theme::refresh);
         connect(&watcher, &QFileSystemWatcher::fileChanged, &reload, qOverload<>(&QTimer::start));
+        connect(&watcher, &QFileSystemWatcher::directoryChanged, this, [this] { if (watch()) reload.start(); });
+        watcher.addPath(configFolder); // for settings files that do not exist yet
         connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &reload, qOverload<>(&QTimer::start));
+        connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { scheme.reset(); }); // kcmshell6 never deletes us, so the file would stay
         QDBusConnection::sessionBus().connect(portal, portalPath, portalSettings, "SettingChanged", &reload, SLOT(start()));
         watch();
     }
@@ -92,12 +139,23 @@ private:
     }
 
     void load() {
-        auto next = read(path);
-        if (next.isEmpty() && fromShell) return; // it is being written: keep the last good colours
+        const KConfig file(settingsFile, KConfig::SimpleConfig);
+        const KConfigGroup settings = file.group("Colours");
+        const QString mode = settings.readEntry("Mode", "system");
+        const bool fromWallpaper = settings.readEntry("Source", "wallpaper") == "wallpaper";
+        QColor mainColour = fromWallpaper ? QColor() : QColor(settings.readEntry("MainColour"));
+
+        auto next = fromWallpaper ? read(path) : QHash<QString, QColor>();
+        if (next.isEmpty() && fromShell && fromWallpaper) return; // it is being written: keep the last good colours
         fromShell = !next.isEmpty();
-        if (!fromShell) next = read(palettes + (systemIsDark() ? "dark.json" : "light.json"));
-        const bool dark = next.isEmpty() ? systemIsDark() : isDark(next.value("background"));
-        current = read(builtIn + (dark ? "dark.json" : "light.json")); // for colours that are missing
+        const bool dark = mode == "dark" || (mode == "system" && (fromShell ? isDark(next.value("background")) : systemIsDark()));
+        if (fromShell && dark != isDark(next.value("background"))) { // the shell only makes one of the two
+            mainColour = next.value("primary");
+            next.clear();
+        } else if (!fromShell && fromWallpaper) {
+            next = read(palettes + (dark ? "dark.json" : "light.json"));
+        }
+        current = tinted(read(builtIn + (dark ? "dark.json" : "light.json")), mainColour); // also for colours that are missing
         current.insert(next);
     }
 
@@ -116,9 +174,12 @@ private:
         return QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Light;
     }
 
-    void watch() { // a replaced file drops out of the watcher
-        for (const QString &file : { path, QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/kdeglobals" })
-            if (QFile::exists(file)) watcher.addPath(file);
+    /// True when there was a file to add: a new one, or one that was replaced and so dropped out.
+    bool watch() {
+        bool added = false;
+        for (const QString &file : { path, configFolder + "/kdeglobals", configFolder + '/' + settingsFile })
+            if (QFile::exists(file) && watcher.addPath(file)) added = true;
+        return added;
     }
 
     /// The stylesheets are written for a font size of 11 in KDE's settings.
@@ -201,6 +262,8 @@ private:
     // its run.sh. Text keeps its colour: selected rows are painted by our controls, on secondary_container.
     const char *const highlight = qEnvironmentVariable("KATERIAL_HIGHLIGHT") == "primary" ? "primary" : "secondary_container";
 
+    static constexpr auto settingsFile = "katerialreskinrc";
+    const QString configFolder = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     const QString path, palettes, builtIn;
     const QStringList sheets;
     bool fromShell = false;

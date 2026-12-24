@@ -6,7 +6,7 @@ A Material 3 Expressive look for the KDE and Qt apps you already have, in the co
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
-- **Your apps stay as they are.** The skin is loaded only when you open an app with its script here. KDE's files, your settings and your default apps are never changed.
+- **Your apps stay as they are.** The skin is loaded only into the apps you open with it. KDE's files and your settings are never changed, and which apps open with it is your choice.
 - **Colours follow the wallpaper**, or use the built-in dark blue and light palettes. Dark and light follow your system, also while an app is open.
 - **A broken skin never stops an app.** If the skin cannot be built or loaded, or crashes at the start, the normal app opens and a message says why.
 - **Made to match** the [illogical-impulse](https://github.com/end-4/dots-hyprland) shell for Hyprland.
@@ -65,22 +65,48 @@ GTK, GNOME and Electron apps cannot be skinned this way.
 ## What you need
 
 - The app you want to skin, from KDE Plasma 6. Tested on Arch with Plasma 6.8.3, KDE Frameworks 6.32 and Qt 6.12. Other distros and set-ups are in [compatibility](Docs/compatibility.md).
-- CMake and a C++20 compiler, with the development files of Qt 6, Kirigami, KIconThemes and KConfig. On Arch the development files come with the normal packages.
+- CMake and a C++20 compiler, with the development files of Qt 6, Kirigami, KIconThemes, KConfig and KCMUtils. On Arch the development files come with the normal packages.
 - [Matugen](https://github.com/InioX/matugen), only if you want colours from your wallpaper. If illogical-impulse already made them, those are used. Without Matugen you get the built-in palettes.
 
 The fonts are included and only loaded inside the skinned apps.
 
-## Use it
-
-Download this repository, then run an app's script from its folder:
+## Install
 
 ```sh
-src/skins/system-settings/run.sh
+git clone https://github.com/TheMirza009/katerial-apps-reskin.git
+cd katerial-apps-reskin
+./install.sh
 ```
 
-The first start takes longer, because it builds the skin into `~/.cache/katerial-reskin/`. It only builds again after an update of Qt, KDE Frameworks, Plasma or the skin. Extra arguments go to the app, for example `src/skins/volume-control/run.sh --tab 3`.
+This installs for your user only and needs no password. It asks whether the apps above should open with the skin by default; Enter means yes. Then it builds the skin, which can take a minute. `./install.sh --yes` and `./install.sh --no` answer the question beforehand.
 
-To use it from a menu or a key, point your own shortcut to the script. To remove it, delete the project folder and `~/.cache/katerial-reskin/`.
+If the build says that something is missing, install these packages and run it again. Only the Arch list has been tried so far.
+
+| Distro | Command |
+|---|---|
+| Arch | `sudo pacman -S --needed cmake gcc make qt6-declarative kirigami kiconthemes kcmutils` |
+| Fedora | `sudo dnf install cmake gcc-c++ make qt6-qtdeclarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel kf6-kcmutils-devel` |
+| openSUSE Tumbleweed | `sudo zypper install cmake gcc-c++ make qt6-declarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel kf6-kcmutils-devel` |
+| Debian, Kubuntu | `sudo apt install cmake g++ make qt6-declarative-dev libkirigami-dev libkf6iconthemes-dev libkf6config-dev libkf6kcmutils-dev` |
+
+**Update:** run `git pull` and `./install.sh` again. It keeps your choices. After an update of Qt or KDE the skin builds itself again.
+
+**Remove:** run `./uninstall.sh`. It takes away everything the skin has made, including its settings, and your apps open as they did before.
+
+## Settings
+
+After installing, System Settings has a Katerial Reskin page under Colours & Themes, with and without the skin.
+
+![The Katerial Reskin page](screenshots/system-settings/katerial-reskin.png)
+
+- **Colours:** light, dark or the same as your system, and made from your wallpaper or from a main colour you pick. Open apps change right away.
+- **Default apps:** choose which apps open with the skin from your normal menu entries, buttons and shortcuts. Turn the switch off to get all normal apps back. System Settings then has KDE's own look, and keeps only this page.
+
+For the normal app just once, right-click its menu entry and choose "Open Without the Skin".
+
+Your buttons and shortcuts only open the skinned apps when `~/.local/bin` comes first in your `PATH`. The page tells you if it does not. Menu entries and commands that you made yourself are left alone.
+
+You can also run an app's script without installing, such as `src/skins/system-settings/run.sh`. Extra arguments go to the app.
 
 ## Known limits
 
@@ -92,7 +118,7 @@ All known problems are in the [bug tracker](BUG%20TRACKER.md).
 
 ## How it works
 
-[`launch.sh`](src/shared/launch.sh) opens the app with a few environment variables that load the skin into that one app.
+[`launch.sh`](src/shared/launch.sh) opens the app with a few environment variables that load the skin into that one app. [`menu.sh`](src/shared/menu.sh) makes the menu entries, and the stand-in commands in `~/.local/bin`, for apps that open with the skin by default. System Settings always has them, because its [`normal.sh`](src/skins/system-settings/normal.sh) adds the Katerial Reskin page.
 
 | Folder | What is in it |
 |---|---|
@@ -101,6 +127,7 @@ All known problems are in the [bug tracker](BUG%20TRACKER.md).
 | `src/shared/controls/Katerial/` | The same look for Qt Quick (QML) pages |
 | `src/shared/kirigami/` | Restyled parts of KDE's Kirigami, such as cards |
 | `src/shared/icons/` | KDE icon names mapped to Material Symbols |
+| `src/shared/settings/` | The Katerial Reskin page in System Settings |
 | `src/shared/palettes/` | The built-in colours, and the script that makes colours from the wallpaper |
 | `src/shared/fonts/` | The included fonts and their licences |
 | `src/shared/config/` | KDE settings that only skinned apps see |

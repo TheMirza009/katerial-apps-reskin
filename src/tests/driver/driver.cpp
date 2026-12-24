@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Test tool: plays mouse and keyboard steps inside an app. KATERIAL_STEPS holds
 // steps separated by ';' :  wait MS | click X Y | right X Y | press X Y | move X Y | release X Y
-//                           wheel X Y DELTA | key NAME | type TEXT | shot FILE | tree | quit
+//                           wheel X Y DELTA | key NAME | type TEXT | choose NAME | shot FILE | tree | quit
 //                           ready : waits for the window, prints how long it took since KATERIAL_TEST_BEGIN | memory
+//                           choose : clicks the button, switch or list entry with that name
 // X Y count from the corner of the picture, title bar included.
+#include <QAccessible>
 #include <QGenericPlugin>
 #include <QGuiApplication>
 #include <QKeySequence>
@@ -76,6 +78,15 @@ private:
             mouse(words, button, button, QEvent::MouseButtonPress);
             QTimer::singleShot(40, this, [this, words, button] { mouse(words, Qt::NoButton, button, QEvent::MouseButtonRelease); });
             pause = 120;
+        } else if (verb == "choose") {
+            QAccessible::setActive(true);
+            const QRect place = find(window()->accessibleRoot(), step.mid(7));
+            if (place.isEmpty()) qWarning("driver: found no %s", qPrintable(step.mid(7)));
+            else {
+                const QMargins frame = window()->frameMargins();
+                const QPoint at = window()->mapFromGlobal(place.center()) + QPoint(frame.left(), frame.top());
+                steps.prepend(QString("click %1 %2").arg(at.x()).arg(at.y()));
+            }
         } else if (verb == "wheel") {
             const QPointF at = point(words);
             QWindowSystemInterface::handleWheelEvent(window(), at, window()->mapToGlobal(at), {}, { 0, words.value(3).toInt() });
@@ -89,6 +100,15 @@ private:
                     QWindowSystemInterface::handleKeyEvent(window(), type, letter.toUpper().unicode(), Qt::NoModifier, letter);
         } else qWarning("driver: unknown step %s", qPrintable(step));
         QTimer::singleShot(pause, this, &Driver::next);
+    }
+
+    // Where the visible item with this name is on the screen, as a screen reader would find it.
+    static QRect find(QAccessibleInterface *item, const QString &name) {
+        if (!item || item->state().invisible) return {};
+        if (item->text(QAccessible::Name).remove('&') == name && item->state().focusable) return item->rect();
+        for (int i = 0; i < item->childCount(); ++i)
+            if (const QRect place = find(item->child(i), name); !place.isEmpty()) return place;
+        return {};
     }
 
     // Prints the visible widgets, to see how an app is built.

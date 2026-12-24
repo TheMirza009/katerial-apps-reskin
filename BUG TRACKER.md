@@ -103,3 +103,11 @@ Rules: one row per bug or missing feature. When its status changes (fixed, worka
 | 97 | Tests: apps could not open on X11 in the invisible window | Fixed (`drive.sh`) | `compat.sh x11` |
 | 98 | Tests: on a computer without a radio switch, such as a container, cases that hide files could not start | Fixed (`drive.sh`) | `compat.sh no-dev-files full-disk` where `/dev/rfkill` is missing |
 | 99 | Tests: in a full run, `compat.sh switch` changed the colours before the apps had opened, so it did not test the switch | Fixed | `compat.sh switch` |
+| 100 | Missing: a page for the skin's own settings in System Settings, with a switch that makes the skins the default. It stays there when the skins are off | Fixed (`src/shared/settings/`, `menu.sh`, `command.sh`, `normal.sh`) | `install_test.sh`; `compat.sh main-colour other-mode default-apps page-only`; manual: pick an own colour |
+| 101 | Missing: a way to install and uninstall the skin | Fixed (`install.sh`, `uninstall.sh`) | `install_test.sh` |
+| 102 | Skin: the check after each build left files in `~/.cache/check` | Fixed (`launch.sh`) | `install_test.sh` |
+| 103 | Skin: building it started as many compilers at once as it could, which can slow down the whole computer | Fixed (one per processor core, `launch.sh`) | manual: `top` during a first start |
+| 104 | Skin: without a notification service, the program that shows the launcher's message never closed | Fixed (`say` in `common.sh`) | `compat.sh no-cmake`: the test ends within a minute |
+| 105 | Skin: it could not be built in a folder with quotes or an ampersand in its name, since the settings page was added | Fixed (`settings/CMakeLists.txt`) | `compat.sh odd-path` |
+| 106 | Skin: Users, Bluetooth and Wi-Fi & Ethernet left a small colour file in `/run/user` each time they closed | Fixed (`style/theme.h`) | `install_test.sh` |
+| 107 | Upstream: Volume Control shows `&apos;` instead of an apostrophe in the title of what is playing, also without the skin | Not our bug | manual: play a browser tab with an apostrophe in its title |

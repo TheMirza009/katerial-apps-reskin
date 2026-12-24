@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=System Monitor
+Icon=utilities-system-monitor
+Exec=plasma-systemmonitor
+Categories=Qt;KDE;System;Monitor;

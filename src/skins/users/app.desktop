@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Users
+Icon=preferences-system-users
+Exec=kcmshell6 kcm_users
+Categories=Qt;KDE;Settings;

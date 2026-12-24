@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/kcm/kcm_katerialreskin">
+        <file alias="main.qml">ui/main.qml</file>
+        <file alias="Swatch.qml">ui/Swatch.qml</file>
+    </qresource>
+</RCC>
