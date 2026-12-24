@@ -2,3 +2,6 @@
 # things, as in the shell. [$i] keeps the user's own value from replacing it.
 [KDE]
 frameContrast[$i]=0.001
+# For people who never chose a font themselves.
+[General]
+smallestReadableFont=Google Sans Flex,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1

@@ -2,6 +2,7 @@
 // Test tool: plays mouse and keyboard steps inside an app. KATERIAL_STEPS holds
 // steps separated by ';' :  wait MS | click X Y | right X Y | press X Y | move X Y | release X Y
 //                           wheel X Y DELTA | key NAME | type TEXT | shot FILE | tree | quit
+//                           ready : waits for the window, prints how long it took since KATERIAL_TEST_BEGIN | memory
 // X Y count from the corner of the picture, title bar included.
 #include <QGenericPlugin>
 #include <QGuiApplication>
@@ -9,6 +10,8 @@
 #include <QProcess>
 #include <QTimer>
 #include <QWidget>
+#include <QDateTime>
+#include <QFile>
 #include <QApplication>
 #include <QFormLayout>
 #include <QLabel>
@@ -50,6 +53,14 @@ private:
         const QString &verb = words.first();
         int pause = 60;
         if (verb == "wait") pause = words.value(1).toInt();
+        else if (verb == "ready") {
+            if (!window() || !window()->isExposed()) steps.prepend(step), pause = 5;
+            else qWarning("driver: window after %lld ms", QDateTime::currentMSecsSinceEpoch() - qEnvironmentVariable("KATERIAL_TEST_BEGIN").toLongLong());
+        } else if (verb == "memory") {
+            QFile usage("/proc/self/smaps_rollup"); // Pss: shared libraries count for each app's part
+            if (usage.open(QIODevice::ReadOnly))
+                for (const QByteArray &line : usage.readAll().split('\n')) if (line.startsWith("Pss:")) qWarning("driver: %lld MB", line.simplified().split(' ').at(1).toLongLong() / 1024);
+        }
         else if (verb == "quit") return QCoreApplication::exit(0);
         else if (verb == "shot") return shot(words.value(1));
         else if (verb == "tree") {

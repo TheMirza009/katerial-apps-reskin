@@ -1,0 +1,130 @@
+# Compatibility
+
+What Katerial Reskin was tried on, what protects your apps when something changes, and how to help test.
+
+- **Works**: it ran and someone looked at the pictures.
+- **Works with limits**: it runs, with the flaw that is named.
+- **Normal app**: the skin cannot work there, so the normal app opens and a message says why.
+- **Not tested**: nobody has tried it, whatever we expect.
+
+Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with all six finished apps.
+
+## Distros
+
+The [Compatibility workflow](../.github/workflows/compatibility.yml) tests these in containers on every push and every Monday. It has not run yet, so only Arch has a result.
+
+| Distro | Processor | Result |
+|---|---|---|
+| Arch | x86-64 | Works (real computer) |
+| Fedora | x86-64, ARM | Not tested, in the workflow |
+| openSUSE Tumbleweed | x86-64 | Not tested, in the workflow |
+| Debian stable (Qt 6.8, Frameworks 6.13, Plasma 6.3) | x86-64 | Not tested, in the workflow |
+| Kubuntu, newest and LTS | x86-64 | Not tested, in the workflow |
+| KDE neon, user and unstable | x86-64 | Not tested, in the workflow. A failure of unstable does not fail the run |
+| NixOS | | Not tested, not in the workflow. Expect the normal app: the skin needs Qt, Kirigami and their development files in one shared place, and NixOS keeps each package in its own folder. It would need its own Nix package |
+| Fedora Kinoite and other atomic Fedoras | | Not tested. The system is read-only, but development packages can be added with `rpm-ostree install` and a restart. A build made in a toolbox does not count: its libraries can differ from the system's |
+| SteamOS | | Not tested. Expect the normal app: the system is read-only and [comes without the development files](https://planet.kde.org/noah-davis-2023-07-04-steam-deck-kde-development-environment-attempt-1-dont-use-system-libraries). They can be added in developer mode, but the next system update removes them |
+
+**Oldest versions:** the skin refuses to build below Qt 6.8 and KDE Frameworks 6.13, and opens the normal app. These are the versions in Debian stable. They are an estimate until the workflow has run there.
+
+## Set-ups
+
+All of these were tried on the Arch computer, in an invisible window with a throwaway home folder. The name in brackets is the case in `src/tests/compat.sh`.
+
+| Area | Set-up | Result |
+|---|---|---|
+| Colours | illogical-impulse's colour file (`shell-colours`) | Works |
+| | No colour file and no Matugen (`normal`) | Works, built-in colours |
+| | Half-written file, or a file with missing colours (`broken-colours`, `missing-colours`) | Works, built-in colours fill the gaps |
+| | Matugen with Plasma's wallpaper, or without a wallpaper (`wallpaper`, `no-wallpaper`) | Works |
+| | Light, dark, and switching while an app is open (`light`, `dark`, `switch`) | Works |
+| Fonts and icons | Google Sans Flex and Material Symbols not installed | Works, both are included |
+| | Font size 16 (`large-fonts`) | Works with limits: the closing bracket after the frequency is cut off in the Wi-Fi details |
+| | Another icon theme, or none set (`other-icons`, `normal`) | Works |
+| Settings | New home folder without `kdeglobals` (`normal`) | Works |
+| | Animations turned off (`no-animations`) | Works |
+| | `QT_STYLE_OVERRIDE=kvantum`, `QT_QPA_PLATFORMTHEME=qt6ct` (`kvantum`, `qt6ct`) | Works. Only the variables were set; Kvantum and qt6ct were not installed |
+| Desktops | Plasma, Hyprland, GNOME (`plasma`, `no-platform-theme`, `gnome`) | Works. Only the desktop's variables were set, except for Hyprland, which is used daily |
+| | GNOME switching from light to dark (`gnome-switch`) | Works with a pretend desktop portal; not tested in real GNOME |
+| | Without the `plasma-integration` package (`no-kde-theme`) | Works with limits: some icons stay KDE's and small text is larger |
+| Folders | Spaces, quotes and non-English letters (`odd-path`) | Works |
+| | Read-only project folder (`read-only-project`) | Works |
+| | Cache that cannot be written, full disk (`no-cache`, `full-disk`) | Normal app |
+| Display | Scale 1, 1.25, 1.5 and 2 (`scale-…`) | Works. The larger scales also stand for small windows |
+| | Wayland and X11 (`x11`) | Works |
+| Languages | German, Japanese (`german`, `japanese`) | Works |
+| | Arabic (`arabic`) | Works with limits: a few arrows and values are on the wrong side, and rows in System Monitor's tables are one block |
+| | Urdu (`urdu`) | Works, but KDE itself is hardly translated, so the apps stay in English and left to right |
+| Missing | CMake, a compiler or development packages (`no-cmake`, `no-compiler`, `no-dev-files`) | Normal app |
+| | The app itself (`no-app`) | A message says that it is not installed |
+| Updates | Another Plasma version (`update`) | Works, the skin builds itself again |
+| | The skin does not build, does not load, or crashes at the start (`build-fails`, `part-fails`, `crash`) | Normal app |
+
+## Speed
+
+Start time until the window appears, and memory with the window open. Middle of three rounds, on the same computer (`src/tests/speed.sh`).
+
+| App | Start, normal | Start, skin | Memory, normal | Memory, skin |
+|---|---|---|---|---|
+| Volume Control | 111 ms | 137 ms | 60 MB | 61 MB |
+| Wi-Fi & Ethernet | 720 ms | 724 ms | 252 MB | 259 MB |
+| Bluetooth | 516 ms | 521 ms | 208 MB | 213 MB |
+| Users | 665 ms | 649 ms | 242 MB | 244 MB |
+| System Settings | 769 ms | 781 ms | 258 MB | 260 MB |
+| System Monitor | 672 ms | 652 ms | 257 MB | 266 MB |
+
+Building the skin takes about 12 seconds here. It happens at the first start and after an update of Qt, KDE Frameworks, Plasma or the skin.
+
+## What is protected, and what is not
+
+An update of Qt or KDE can still break the skin. These things keep the app usable when that happens:
+
+- **The skin cannot be built or loaded.** After each build, a small program loads the style and each restyled part once. If one fails, the normal app opens.
+- **The app crashes while starting.** The normal app opens. The next start tries the skin again.
+- **A failed build** is not repeated at every start. It is tried again after an update, after something was installed, or the next day.
+
+These things are not protected:
+
+- **It looks wrong.** The checks notice parts that do not load, not parts that look bad. An update can move a card, cut a text or leave one part in KDE's own look.
+- **A crash later on**, more than 5 seconds after the start, or a freeze. Open the normal app from your menu then.
+- **An update while an app is open.** Close and open the app after updating.
+
+## Where the skin depends on the inside of Qt and KDE
+
+These are not promised to stay the same, so look here first after an update that breaks something.
+
+| What | Where | If it changes |
+|---|---|---|
+| Kirigami loads restyled parts from `styles/<style name>/` in its own folder. We build a folder of links to KDE's Kirigami and add ours | `style/CMakeLists.txt`, `kirigami/` | The check after building fails: normal app |
+| Kirigami picks its platform plugin by the style's name. Ours is a link to KDE's `org.kde.desktop.so` | `style/CMakeLists.txt` | The build stops: normal app |
+| Kirigami uses `QT_STYLE_OVERRIDE` as the name of the Qt Quick style | `launch.sh` | The check after building fails: normal app |
+| Names of KDE's and pavucontrol-qt's classic widgets, such as `ConnectionStatusWidget`, `DeviceWidget` and `gridLayout_5` | `style/katerial.cpp` | That part keeps a plainer look |
+| The order of items inside Kirigami's `FormLayout`, and `buddies` | `controls/Katerial/FormCards.qml` | Settings pages lose their cards, or look wrong |
+| Private names in System Settings: `searchMode`, `headerHeight`, `drawerCollapsed`, `tAction`, `__textLabelWidth` | `TextField.qml`, `RowSurface.qml`, `kirigami/AbstractCard.qml` | Sidebar width, group cards or label widths go back to KDE's |
+| System Monitor's faces, legends and table cells: `rowHovered`, `maximumValueWidth` | `ScrollView.qml`, `kirigami/AbstractCard.qml` | Tables and charts keep a plainer look |
+| `KIconTheme::forceThemeForTests`, which sets the icon theme for one app | `style/katerial.cpp` | The skin does not build: normal app |
+| `KDE_COLOR_SCHEME_PATH`, which gives one app its own colours | `style/theme.h` | Some colours in Qt Quick pages stay KDE's |
+| `KDE_KIRIGAMI_FORMS_STYLE=cards` | `launch.sh` | New KDE forms get KDE's own look |
+
+Reduced so far: folders come from Qt's own settings instead of fixed Arch paths, the icon and symbol fonts are included, and KDE's platform theme is always loaded, so apps get the same parts on each desktop.
+
+## What cannot be tested here
+
+- Real NVIDIA and AMD graphics. The invisible window draws without the graphics card's own driver.
+- Touchscreens, pens and screen readers.
+- Several monitors, above all with different scales.
+- Real Plasma and GNOME sessions, with their own panels and window borders.
+- Saving settings with Apply, OK or Reset. The tests never press them.
+
+### Checklist for volunteers
+
+Copy this into an issue and fill it in. Do not include your real name, networks or devices in pictures.
+
+1. Distro, desktop, Wayland or X11, graphics card and display scale.
+2. Versions of Plasma, KDE Frameworks and Qt, from System Settings → About this System.
+3. Open each of the six apps from `src/skins/`. Does it open with the skin, and is any message shown?
+4. Scroll one long page, open a dropdown and a dialog, and make the window narrow. Is anything cut off, flickering or unreadable?
+5. Change between light and dark while an app is open. Do the colours follow?
+6. With several monitors, move the window to each one. Does the text stay sharp?
+7. With a touchscreen, try scrolling, a slider and a switch.
+8. If something looks wrong, open the normal app. Is it wrong there too?

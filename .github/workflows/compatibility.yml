@@ -1,0 +1,54 @@
+# Builds the skin on several distros, opens the apps in an invisible window and saves the pictures.
+# Results: open a run on the Actions tab. The pictures are at the bottom, under "Artifacts".
+# A green run means that every app opened, with or without the skin as expected. Whether it looks right is for you to see.
+name: Compatibility
+
+on:
+  push:
+  schedule:
+    - cron: "17 4 * * 1" # every Monday, to notice updates that break something
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # a new push stops the tests of the one before
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  distro:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    continue-on-error: ${{ matrix.may_fail || false }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: arch, image: "archlinux:base-devel" }
+          - { name: fedora, image: "fedora:latest" }
+          - { name: opensuse-tumbleweed, image: "opensuse/tumbleweed:latest" }
+          - { name: debian-stable, image: "debian:stable" }
+          - { name: kubuntu, image: "ubuntu:rolling" }
+          - { name: kubuntu-lts, image: "ubuntu:latest" }
+          - { name: kde-neon, image: "invent-registry.kde.org/neon/docker-images/plasma:user" }
+          - { name: fedora-arm, image: "fedora:latest", runner: ubuntu-24.04-arm }
+          # KDE's development versions: they show early what will break, but may be broken themselves
+          - { name: kde-neon-unstable, image: "invent-registry.kde.org/neon/docker-images/plasma:unstable", may_fail: true }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Allow sandboxes for the tests
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Install KDE's apps, build the skin and open the apps
+        run: docker run --rm --privileged --user root --entrypoint bash -v "$PWD:/skin" "${{ matrix.image }}" /skin/src/tests/distro.sh
+      - name: Show the results
+        if: always()
+        run: |
+          { echo '```'; grep -v '^$' src/build/pictures/summary; echo '```'; } >>"$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.name }}
+          path: src/build/pictures/
+          retention-days: 14

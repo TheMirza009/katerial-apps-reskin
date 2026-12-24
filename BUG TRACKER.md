@@ -1,6 +1,6 @@
 # Bug tracker
 
-Rules: one row per bug or missing feature. When its status changes (fixed, workaround, not a bug), update the row instead of adding one, and name the test that covers it. There are no automated tests yet, so "manual:" describes the retest.
+Rules: one row per bug or missing feature. When its status changes (fixed, workaround, not a bug), update the row instead of adding one, and name the test that covers it. `compat.sh` and `drive.sh` are in `src/tests/`; "manual:" describes a retest by hand.
 
 | # | Problem | Status | Test |
 |---|---|---|---|
@@ -90,3 +90,16 @@ Rules: one row per bug or missing feature. When its status changes (fixed, worka
 | 84 | Skin: some menu entries have a white square, or an icon in KDE's style, instead of a Material icon, such as "About System Monitor" and "Collapse Sidebar" (user report) | Fixed (`icons.txt`, `MenuItem.qml`, `katerial.cpp`) | `drive.sh`: System Monitor and System Settings, ⋮ menu: every entry has a Material icon |
 | 85 | Tests: pages opened by `drive.sh` were counted in the real "Most used pages" of System Settings | Fixed (`session.conf`, `drive.sh`) | `drive.sh`: open Users, then the newest `lastUpdate` in `kactivitymanagerd/resources/database` is still from before the test |
 | 86 | Bluetooth: the Add Bluetooth Device window still has a divider line above its buttons | Open (small) | `drive.sh --fake-bluetooth`: open Pair Device, no line above Next and Cancel |
+| 87 | Upstream: the Users window crashes when it is closed, also without the skin (KDE Plasma 6.8.3). Nothing is lost, but it must not be mistaken for a crash while starting | Open (KDE bug); the launcher tells the two apart | `drive.sh "wait 2500;quit"`: open Users, close it, the normal app does not open |
+| 88 | Skin: did not work without illogical-impulse: no colours, no fonts, no light or dark setting | Fixed (`palettes/`, `fonts/`, `theme.h`) | `compat.sh normal shell-colours broken-colours missing-colours wallpaper no-wallpaper light dark` |
+| 89 | Skin: outside Plasma, or with `QT_QPA_PLATFORMTHEME` set to something else than kde, most pages said 'module "katerial" is not installed' and System Settings crashed | Fixed (`launch.sh`: style name written as Kirigami needs it, and KDE's platform theme for skinned apps) | `compat.sh qt6ct no-platform-theme gnome no-kde-theme` |
+| 90 | Skin: text in classic windows ignored the font size set in KDE | Fixed (`withUserSize` in `theme.h`) | `compat.sh large-fonts`: Volume Control and Wi-Fi |
+| 91 | Skin: with a font size of 16, the volume text ("100% (0.00dB)") was cut off, and the closing bracket after the frequency in the Wi-Fi details still is | Volume Control fixed; the Wi-Fi bracket is open (small) | `compat.sh large-fonts` |
+| 92 | Skin: its own animations ignore KDE's animation speed, also when animations are turned off | Fixed (`animationFactor` in `theme.h`) | `compat.sh no-animations`, and click a button |
+| 93 | Skin: could not be built in a folder with an apostrophe in its name | Fixed (`CMakeLists.txt`) | `compat.sh odd-path` |
+| 94 | Skin: on GNOME the built-in colours ignored the desktop's dark setting | Fixed (`systemIsDark` in `theme.h` asks the desktop portal) | `compat.sh gnome-switch` (a pretend portal; real GNOME not tried) |
+| 95 | Skin: in right-to-left languages, text in buttons, tabs, dropdowns and the network name was cut off, and sliders were drawn the wrong way round | Fixed (`mirrored` in `motion.h`) | `compat.sh arabic` |
+| 96 | Skin: in right-to-left languages, arrows in the System Settings sidebar still point right, some values in the Wi-Fi details are not at the edge, and rows in System Monitor's tables are one block | Open (small) | `compat.sh arabic` |
+| 97 | Tests: apps could not open on X11 in the invisible window | Fixed (`drive.sh`) | `compat.sh x11` |
+| 98 | Tests: on a computer without a radio switch, such as a container, cases that hide files could not start | Fixed (`drive.sh`) | `compat.sh no-dev-files full-disk` where `/dev/rfkill` is missing |
+| 99 | Tests: in a full run, `compat.sh switch` changed the colours before the apps had opened, so it did not test the switch | Fixed | `compat.sh switch` |

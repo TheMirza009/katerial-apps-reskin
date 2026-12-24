@@ -10,6 +10,7 @@
 class QuickTheme : public QObject {
     Q_OBJECT
     Q_PROPERTY(QQmlPropertyMap *color READ color CONSTANT)
+    Q_PROPERTY(qreal animationFactor READ animationFactor CONSTANT)
 public:
     QuickTheme() {
         connect(theme(), &Theme::changed, this, &QuickTheme::update);
@@ -17,6 +18,7 @@ public:
     }
 
     QQmlPropertyMap *color() { return colors; }
+    static qreal animationFactor() { return ::animationFactor(); }
 
     // One object per engine: an app may run several. KDE's own components (messages,
     // dialogs) take corners and padding from Kirigami's units, so those are set here too.

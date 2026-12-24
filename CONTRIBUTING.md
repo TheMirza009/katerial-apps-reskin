@@ -13,11 +13,23 @@
 2. Add a `theme.qss.in` there only if the app needs its own rules.
 3. Update the app's row, the count and the version in [README.md](README.md).
 
-A KDE icon without a Material version goes into `src/shared/icons/icons.txt`.
+A KDE icon without a Material version goes into `src/shared/icons/icons.txt`. The skin only includes the symbols it uses, so add new ones with `src/shared/fonts/cut_symbols.py`. It needs the full Material Symbols font and Python's fontTools.
 
 ## Testing
 
-There are no automatic checks yet, so look at the pictures. `drive.sh` opens an app in an invisible 1280x720 window, plays steps in it and takes screenshots. It needs `cage` and `bubblewrap`:
+Run these after every step of the work, and look at the pictures: the scripts notice apps that do not open, not apps that look wrong. All of them use throwaway folders and an invisible window. The skin is built into `src/build/cache/`, not into your own cache.
+
+```sh
+src/tests/compat.sh                 # all set-ups, takes a while
+src/tests/compat.sh normal light    # only these; --list shows them all
+src/tests/speed.sh                  # start time and memory, with and without the skin
+```
+
+The pictures are in `src/build/pictures/`. They show your real name and networks, so do not share them. After a full run, update [compatibility](Docs/compatibility.md), and only write "Works" for what you looked at.
+
+Every push also tests other distros on GitHub. Open the run on the Actions tab and download its pictures. To try one distro yourself with Docker or Podman, see the top of `src/tests/distro.sh`.
+
+`drive.sh` opens an app in an invisible 1280x720 window, plays steps in it and takes screenshots. It needs `cage` and `bubblewrap`:
 
 ```sh
 src/tests/drive.sh "wait 4000;click 700 250;wait 500;shot /tmp/page.png;quit" src/skins/system-monitor/run.sh

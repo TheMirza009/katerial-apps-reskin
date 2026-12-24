@@ -1,17 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The wallpaper colours, shared by the Widgets style and the Qt Quick controls.
 #pragma once
+#include <KConfig>
+#include <KConfigGroup>
 #include <QApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusVariant>
 #include <QFile>
+#include <QFontInfo>
 #include <QFileSystemWatcher>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPalette>
+#include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStyleHints>
 #include <QTemporaryFile>
 #include <QTimer>
 #include <memory>
 #include <utility>
+
+/// KDE's animation speed: 1 is normal, 0 is off.
+inline qreal animationFactor() {
+    static const qreal factor = KConfig("kdeglobals").group("KDE").readEntry("AnimationDurationFactor", 1.0);
+    return factor;
+}
 
 inline QColor mix(const QColor &a, const QColor &b, qreal amountOfB) {
     const qreal t = qBound(0.0, amountOfB, 1.0);
@@ -20,17 +34,21 @@ inline QColor mix(const QColor &a, const QColor &b, qreal amountOfB) {
 }
 
 
-/// The shell's wallpaper colours. Reloads when the file changes.
+/// The colours in use. The shell's wallpaper colours come first. Without them it is dark.json or light.json
+/// in KATERIAL_PALETTES, whichever fits the system. Follows changes while the app is open.
 class Theme : public QObject {
     Q_OBJECT
 public:
-    Theme() : QObject(qApp), path(qEnvironmentVariable("KATERIAL_COLORS")), sheets(qEnvironmentVariable("KATERIAL_QSS").split(':')) {
+    Theme() : QObject(qApp), path(qEnvironmentVariable("KATERIAL_COLORS")),
+              palettes(qEnvironmentVariable("KATERIAL_PALETTES") + "/"), builtIn(qEnvironmentVariable("KATERIAL_SHARED") + "/palettes/"), sheets(qEnvironmentVariable("KATERIAL_QSS").split(':')) {
         load();
         reload.setSingleShot(true);
         reload.setInterval(100); // the generator may still be writing
         connect(&reload, &QTimer::timeout, this, &Theme::refresh);
         connect(&watcher, &QFileSystemWatcher::fileChanged, &reload, qOverload<>(&QTimer::start));
-        watcher.addPath(path);
+        connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &reload, qOverload<>(&QTimer::start));
+        QDBusConnection::sessionBus().connect(portal, portalPath, portalSettings, "SettingChanged", &reload, SLOT(start()));
+        watch();
     }
 
     const QHash<QString, QColor> &roles() const { return current; }
@@ -50,7 +68,7 @@ public:
             else sheet += QString::fromUtf8(file.readAll());
         }
         for (auto it = current.begin(); it != current.end(); ++it) sheet.replace('@' + it.key() + '@', it.value().name());
-        qApp->setStyleSheet(sheet);
+        qApp->setStyleSheet(withUserSize(sheet));
     }
 
 signals:
@@ -58,22 +76,69 @@ signals:
     void changed();
 
 private:
-    // A missing or half-written file keeps the last good colours.
-    bool load() {
+    static constexpr auto portal = "org.freedesktop.portal.Desktop", portalPath = "/org/freedesktop/portal/desktop",
+                          portalSettings = "org.freedesktop.portal.Settings";
+    static constexpr int portalTime = 500; // ms to wait for its answer
+
+    /// Empty when the file is missing or half-written.
+    static QHash<QString, QColor> read(const QString &path) {
         QFile file(path);
-        if (!file.open(QIODevice::ReadOnly)) return false;
+        if (!file.open(QIODevice::ReadOnly)) return {};
         const QJsonObject json = QJsonDocument::fromJson(file.readAll()).object();
-        QHash<QString, QColor> next;
-        for (auto it = json.begin(); it != json.end(); ++it) next[it.key()] = QColor(it.value().toString());
-        if (!next.value("primary").isValid() || !next.value("background").isValid()) return false;
-        current = next;
-        return true;
+        QHash<QString, QColor> found;
+        for (auto it = json.begin(); it != json.end(); ++it)
+            if (const QColor color(it.value().toString()); color.isValid()) found[it.key()] = color;
+        return found.contains("primary") && found.contains("background") ? found : QHash<QString, QColor>();
+    }
+
+    void load() {
+        auto next = read(path);
+        if (next.isEmpty() && fromShell) return; // it is being written: keep the last good colours
+        fromShell = !next.isEmpty();
+        if (!fromShell) next = read(palettes + (systemIsDark() ? "dark.json" : "light.json"));
+        const bool dark = next.isEmpty() ? systemIsDark() : isDark(next.value("background"));
+        current = read(builtIn + (dark ? "dark.json" : "light.json")); // for colours that are missing
+        current.insert(next);
+    }
+
+    static bool isDark(const QColor &background) { return background.lightnessF() < 0.5; }
+
+    /// KDE's settings are read directly: Qt would report this skin's own colours, see writeScheme.
+    /// Other desktops, such as GNOME, tell it through the desktop portal: 1 is dark, 2 is light.
+    static bool systemIsDark() {
+        const QColor window = KConfig("kdeglobals").group("Colors:Window").readEntry("BackgroundNormal", QColor());
+        if (window.isValid()) return isDark(window);
+        auto question = QDBusMessage::createMethodCall(portal, portalPath, portalSettings, "Read");
+        question << "org.freedesktop.appearance" << "color-scheme";
+        QVariant answer = QDBusConnection::sessionBus().call(question, QDBus::Block, portalTime).arguments().value(0);
+        while (answer.canConvert<QDBusVariant>()) answer = answer.value<QDBusVariant>().variant();
+        if (const uint scheme = answer.toUInt(); scheme == 1 || scheme == 2) return scheme == 1;
+        return QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Light;
+    }
+
+    void watch() { // a replaced file drops out of the watcher
+        for (const QString &file : { path, QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/kdeglobals" })
+            if (QFile::exists(file)) watcher.addPath(file);
+    }
+
+    /// The stylesheets are written for a font size of 11 in KDE's settings.
+    static QString withUserSize(const QString &sheet) {
+        static const QRegularExpression size("((?:font-size|min-width|max-width): )(\\d+)px");
+        const qreal scale = QFontInfo(QApplication::font()).pointSizeF() / 11;
+        QString scaled;
+        qsizetype end = 0;
+        for (const auto &match : size.globalMatch(sheet)) {
+            scaled += sheet.mid(end, match.capturedStart() - end) + match.captured(1) + QString::number(qRound(match.captured(2).toInt() * scale)) + "px";
+            end = match.capturedEnd();
+        }
+        return scaled + sheet.mid(end);
     }
 
     void refresh() {
-        watcher.addPath(path); // a replaced file drops out of the watcher
+        watch();
         const auto old = current;
-        if (!load() || old == current) return;
+        load();
+        if (old == current) return;
         const auto next = std::exchange(current, old);
         emit aboutToChange();
         current = next;
@@ -118,7 +183,7 @@ private:
         };
         auto next = std::make_unique<QTemporaryFile>(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/katerial-XXXXXX.colors");
         if (!next->open()) return qWarning("katerial: cannot write the colour scheme");
-        const QString text = "[General]\nName=Katerial\n\n"
+        const QString text = "[General]\nName=Katerial Reskin\n\n"
             + set("Window", "background", "surface_container_low", "on_surface", "on_surface_variant")
             + set("View", "background", "surface_container_low", "on_surface", "on_surface_variant")
             + set("Header", "background", "background", "on_surface", "on_surface_variant")
@@ -136,8 +201,9 @@ private:
     // its run.sh. Text keeps its colour: selected rows are painted by our controls, on secondary_container.
     const char *const highlight = qEnvironmentVariable("KATERIAL_HIGHLIGHT") == "primary" ? "primary" : "secondary_container";
 
-    QString path;
-    QStringList sheets;
+    const QString path, palettes, builtIn;
+    const QStringList sheets;
+    bool fromShell = false;
     std::unique_ptr<QTemporaryFile> scheme;
     QHash<QString, QColor> current;
     QFileSystemWatcher watcher;

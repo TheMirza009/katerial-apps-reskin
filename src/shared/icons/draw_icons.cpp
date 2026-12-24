@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Draws icons.txt from the Material Symbols font: draw_icons icons.txt folder
+// Draws icons.txt with Material Symbols: draw_icons icons.txt folder font
 #include <QDir>
+#include <QFontDatabase>
 #include <QGlyphRun>
 #include <QGuiApplication>
 #include <QPainterPath>
@@ -24,14 +25,15 @@ int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     QFile list(app.arguments().value(1));
     const QString folder = app.arguments().value(2) + "/symbols/";
-    if (!list.open(QIODevice::ReadOnly) || !QDir().mkpath(folder)) return qCritical("usage: draw_icons icons.txt folder"), 1;
+    if (!list.open(QIODevice::ReadOnly) || !QDir().mkpath(folder)) return qCritical("usage: draw_icons icons.txt folder font"), 1;
+    if (QFontDatabase::addApplicationFont(app.arguments().value(3)) < 0) return qCritical("cannot load the symbol font"), 1;
 
     int failures = 0;
     for (const QString &line : QString::fromUtf8(list.readAll()).split('\n', Qt::SkipEmptyParts)) {
         if (line.startsWith('#')) continue;
         const bool filled = line.section('=', 1).trimmed().startsWith('*');
         const QString symbol = line.section('=', 1).trimmed().remove('*');
-        QFont font("Material Symbols Rounded");
+        QFont font("Katerial Symbols");
         font.setPixelSize(24);
         font.setHintingPreference(QFont::PreferNoHinting);
         font.setVariableAxis(QFont::Tag("FILL"), filled ? 1 : 0);

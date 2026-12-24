@@ -1,5 +1,5 @@
 [Icon Theme]
-Name=Katerial
+Name=Katerial Reskin
 Comment=Material Symbols under KDE icon names; anything else comes from Breeze
 Inherits=breeze,hicolor
 FollowsColorScheme=true

@@ -8,6 +8,7 @@
 #include <QAbstractItemView>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFontDatabase>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QLabel>
@@ -32,6 +33,7 @@
 #include <QTabWidget>
 #include <QToolButton>
 
+static constexpr int startTime = 5000; // ms after which an app has survived its start
 static constexpr int fullVolume = 100; // Volume Control marks this on its sliders
 
 // Tab name to Material Symbol. Other names get defaultTabIcon.
@@ -75,7 +77,7 @@ public:
     KaterialStyle() : QProxyStyle("fusion") {
         // Despite its name, this is the way to change KDE's icon theme for one app.
         // QIcon::setThemeName would skip KDE's code that colours the icons.
-        KIconTheme::forceThemeForTests("Katerial");
+        KIconTheme::forceThemeForTests("KaterialReskin");
         KIconLoader::global()->reconfigure({});
         QuickTheme::registerType();
         connect(theme(), &Theme::aboutToChange, this, [this] {
@@ -92,8 +94,14 @@ public:
     void polish(QApplication *application) override {
         QProxyStyle::polish(application);
         if (sheetScheduled) return;
+        loadFonts();
         sheetScheduled = true;
         QTimer::singleShot(0, this, [] { theme()->apply(); });
+
+        // Tells launch.sh that the app has started: it did not crash before this.
+        const auto started = [] { QFile::remove(qEnvironmentVariable("KATERIAL_STARTING")); };
+        QTimer::singleShot(startTime, this, started);
+        connect(qApp, &QCoreApplication::aboutToQuit, this, started);
     }
 
     // Clicking a slider jumps there, as it does in the shell.
@@ -258,6 +266,17 @@ private:
 
     // ── Set-up ───────────────────────────────────────────────────────────────
 
+    // Only this app gets the fonts that come with the skin. An installed Google Sans Flex is used as it is.
+    static void loadFonts() {
+        const QString folder = qEnvironmentVariable("KATERIAL_SHARED") + "/fonts/", family = "Google Sans Flex";
+        QFontDatabase::addApplicationFont(folder + "KaterialSymbols.ttf");
+        if (!QFontDatabase::hasFamily(family)) QFontDatabase::addApplicationFont(folder + "GoogleSansFlex.ttf");
+        QFont font = QApplication::font();
+        if (font.family() == family) return;
+        font.setFamily(family);
+        QApplication::setFont(font);
+    }
+
     static bool isPainted(QWidget *widget) {
         return qobject_cast<QTabBar *>(widget) || qobject_cast<QSlider *>(widget) || qobject_cast<QCheckBox *>(widget)
             || qobject_cast<QProgressBar *>(widget) || qobject_cast<QPushButton *>(widget) || qobject_cast<QRadioButton *>(widget)
@@ -369,7 +388,7 @@ private:
         painter.setRenderHint(QPainter::Antialiasing);
         if (!field->isEnabled()) painter.setOpacity(0.38);
         painter.save();
-        painter.setClipRegion(QRegion(field->rect()) - QRect(fieldTextStart - fieldLabelGap, 0, qRound(gap), 2 * fieldTop));
+        painter.setClipRegion(QRegion(field->rect()) - mirrored(field, QRectF(fieldTextStart - fieldLabelGap, 0, qRound(gap), 2 * fieldTop)).toRect());
         const QColor outline = (*theme())(field->underMouse() ? "on_surface" : "outline");
         painter.strokePath(roundedRect(box.adjusted(width / 2, width / 2, -width / 2, -width / 2), radius),
                            QPen(mix(outline, (*theme())("primary"), focus), width));
@@ -378,7 +397,7 @@ private:
         painter.setFont(font);
         painter.setPen(mix((*theme())("on_surface_variant"), (*theme())("primary"), focus));
         const qreal middle = box.center().y() + (fieldTop - box.center().y()) * raised;
-        painter.drawText(QRectF(fieldTextStart, middle - 12, box.width(), 24), Qt::AlignLeft | Qt::AlignVCenter, label);
+        painter.drawText(mirrored(field, QRectF(fieldTextStart, middle - 12, box.width(), 24)), Qt::AlignLeft | Qt::AlignVCenter, label);
     }
 
     static QString withoutColon(const QString &text) {
@@ -529,7 +548,7 @@ private:
         auto *animation = new QVariantAnimation(widget);
         animation->setStartValue(0);
         animation->setEndValue(widget->sizeHint().height());
-        animation->setDuration(enter.duration);
+        animation->setDuration(lasting(enter));
         animation->setEasingCurve(easing(enter));
         connect(animation, &QVariantAnimation::valueChanged, widget, [widget](const QVariant &value) { widget->setMaximumHeight(value.toInt()); });
         connect(animation, &QVariantAnimation::finished, widget, [widget] { widget->setMaximumHeight(QWIDGETSIZE_MAX); });
@@ -600,9 +619,10 @@ private:
         QPainter painter(bar);
         painter.setRenderHint(QPainter::Antialiasing);
         const int last = bar->count() - 1;
-        const auto chip = [bar, last](int index) { // the stylesheet's margins are inside tabRect
-            return QRectF(bar->tabRect(index)).adjusted(index == 0 ? groupPadding : 1, groupPadding,
-                                                        index == last ? -groupPadding : -1, -groupPadding);
+        const bool mirror = bar->isRightToLeft();
+        const auto chip = [bar, last, mirror](int index) { // the stylesheet's margins are inside tabRect
+            return QRectF(bar->tabRect(index)).adjusted(index == (mirror ? last : 0) ? groupPadding : 1, groupPadding,
+                                                        index == (mirror ? 0 : last) ? -groupPadding : -1, -groupPadding);
         };
         if (last < 0) return;
         const QRectF group = chip(0).united(chip(last)).adjusted(-groupPadding, -groupPadding, groupPadding, groupPadding);
@@ -613,8 +633,8 @@ private:
             const bool selected = index == bar->currentIndex();
             const qreal full = rect.height() / 2;
             const QString key = QString::number(index);
-            const qreal left = animator->to("left" + key, selected || index == 0 ? full : innerRadius, effects);
-            const qreal right = animator->to("right" + key, selected || index == last ? full : innerRadius, effects);
+            const qreal left = animator->to("left" + key, selected || index == (mirror ? last : 0) ? full : innerRadius, effects);
+            const qreal right = animator->to("right" + key, selected || index == (mirror ? 0 : last) ? full : innerRadius, effects);
             const qreal on = animator->to("selected" + key, selected ? 1 : 0, effects);
             const QPainterPath shape = roundedRect(rect, left, right, right, left);
             const QColor content = mix((*theme())("on_secondary_container"), (*theme())("on_primary"), on);
@@ -624,12 +644,12 @@ private:
             if (selected && bar->hasFocus() && animator->keyboardFocus) drawFocus(painter, shape);
 
             const bool compact = bar->property("compact").toBool();
-            const QRectF iconRect = compact ? rect : QRectF(rect.left() + 12, rect.top(), 19, rect.height());
+            const QRectF iconRect = compact ? rect : QRectF(mirror ? rect.right() - 31 : rect.left() + 12, rect.top(), 19, rect.height());
             drawSymbol(painter, iconRect, tabIcons.value(bar->tabText(index).remove('&'), defaultTabIcon), 19, content, on);
             if (compact) continue;
             painter.setFont(bar->font());
             painter.setPen(content);
-            painter.drawText(rect.adjusted(35, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, bar->tabText(index).remove('&'));
+            painter.drawText(rect.adjusted(mirror ? 0 : 35, 0, mirror ? -35 : 0, 0), Qt::AlignLeft | Qt::AlignVCenter, bar->tabText(index).remove('&'));
         }
     }
 
@@ -650,6 +670,7 @@ private:
         const QColor active = mix((*theme())("primary"), (*theme())("outline"), silent);
 
         QPainter painter(slider);
+        mirrorAll(slider, painter);
         painter.setRenderHint(QPainter::Antialiasing);
         const qreal leftEnd = x - handleWidth / 2 - handleGap, rightStart = x + handleWidth / 2 + handleGap;
         if (leftEnd > 0)
@@ -674,7 +695,7 @@ private:
     // Full-colour pictures from other themes keep theirs.
     static void drawIcon(QPainter &painter, const QRectF &rect, const QIcon &icon, const QColor &color) {
         QPixmap pixmap = icon.pixmap(rect.size().toSize(), painter.device()->devicePixelRatioF());
-        if (KIconLoader::global()->iconPath(icon.name(), KIconLoader::Small, true).contains("/Katerial/")) {
+        if (KIconLoader::global()->iconPath(icon.name(), KIconLoader::Small, true).contains("/KaterialReskin/")) {
             QPainter tint(&pixmap);
             tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
             tint.fillRect(pixmap.rect(), color);
@@ -706,19 +727,19 @@ private:
         const qreal iconSpace = !hasIcon ? 0 : text.isEmpty() ? 18 : 26;
         const qreal arrowSpace = button->menu() && !text.isEmpty() ? 22 : 0;
         const qreal left = qMax(8.0, (rect.width() - textWidth - iconSpace - arrowSpace) / 2);
-        if (hasIcon) drawIcon(painter, QRectF(left, rect.center().y() - 9, 18, 18), button->icon(), content);
+        if (hasIcon) drawIcon(painter, mirrored(button, QRectF(left, rect.center().y() - 9, 18, 18)), button->icon(), content);
         painter.setFont(button->font());
         painter.setPen(content);
-        painter.drawText(rect.adjusted(left + iconSpace, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, text);
+        painter.drawText(mirrored(button, rect.adjusted(left + iconSpace, 0, 0, 0)), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, text);
         if (arrowSpace > 0)
-            drawSymbol(painter, QRectF(left + iconSpace + textWidth + 4, 0, 18, rect.height()), "keyboard_arrow_down", 18, content);
+            drawSymbol(painter, mirrored(button, QRectF(left + iconSpace + textWidth + 4, 0, 18, rect.height())), "keyboard_arrow_down", 18, content);
     }
 
     static void paintRadio(QRadioButton *button) {
         Animator *animator = Animator::of(button);
         const qreal on = animator->to("on", button->isChecked() ? 1 : 0, effects);
         const qreal size = animator->to("size", button->isChecked() ? 10 : 0, spatial);
-        const QPointF center(20, button->height() / 2.0);
+        const QPointF center(button->isRightToLeft() ? button->width() - 20 : 20, button->height() / 2.0);
         QPainterPath halo;
         halo.addEllipse(center, 16, 16);
 
@@ -734,7 +755,7 @@ private:
         painter.drawEllipse(center, size / 2, size / 2);
         painter.setFont(button->font());
         painter.setPen((*theme())("on_surface"));
-        painter.drawText(button->rect().adjusted(40, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, button->text());
+        painter.drawText(mirrored(button, button->rect().adjusted(40, 0, 0, 0)), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, button->text());
     }
 
     // Toggles morph from a circle to a rounded square. Buttons with no known role keep Qt's look.
@@ -766,9 +787,9 @@ private:
         if (isDevice) {
             painter.setFont(button->font());
             painter.setPen((*theme())("on_surface"));
-            painter.drawText(rect.adjusted(16, 0, -32, 0), Qt::AlignVCenter | Qt::AlignLeft,
+            painter.drawText(mirrored(button, rect.adjusted(16, 0, -32, 0)), Qt::AlignVCenter | Qt::AlignLeft,
                              button->fontMetrics().elidedText(button->text(), Qt::ElideRight, int(rect.width()) - 48));
-            drawSymbol(painter, QRectF(rect.right() - 32, 0, 24, rect.height()), "keyboard_arrow_down", 20, content);
+            drawSymbol(painter, mirrored(button, QRectF(rect.right() - 32, 0, 24, rect.height())), "keyboard_arrow_down", 20, content);
         } else {
             const QString symbol = isMute ? (checked ? "volume_off" : "volume_up") : isLock ? (checked ? "lock" : "lock_open") : "check_circle";
             drawSymbol(painter, rect, symbol, 20, content, on);
@@ -782,7 +803,7 @@ private:
         const qreal on = animator->to("on", box->isChecked() ? 1 : 0, effects);
         const qreal travel = animator->to("travel", box->isChecked() ? 1 : 0, spatial);
         const qreal size = animator->to("size", box->isDown() ? 18 : box->isChecked() ? 16 : 10, spatial);
-        const QRectF track(1, box->height() / 2.0 - 11, 38, 22);
+        const QRectF track = mirrored(box, QRectF(1, box->height() / 2.0 - 11, 38, 22));
 
         QPainter painter(box);
         painter.setRenderHint(QPainter::Antialiasing);
@@ -793,12 +814,13 @@ private:
         animator->paintState(painter, shape, (*theme())("on_surface"), box->underMouse());
         painter.setPen(Qt::NoPen);
         painter.setBrush(mix((*theme())("outline"), (*theme())("on_primary"), on));
-        painter.drawEllipse(QPointF(track.left() + 11 + travel * 16, track.center().y()), size / 2, size / 2);
+        const qreal knob = 11 + travel * 16;
+        painter.drawEllipse(QPointF(box->isRightToLeft() ? track.right() - knob : track.left() + knob, track.center().y()), size / 2, size / 2);
         if (box->hasFocus() && animator->keyboardFocus) drawFocus(painter, roundedRect(track, 11));
 
         painter.setFont(box->font());
         painter.setPen((*theme())("on_surface"));
-        painter.drawText(box->rect().adjusted(50, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, box->text().remove('&'));
+        painter.drawText(mirrored(box, box->rect().adjusted(50, 0, 0, 0)), Qt::AlignVCenter | Qt::AlignLeft, box->text().remove('&'));
     }
 
     static void paintCombo(QComboBox *combo) {
@@ -816,9 +838,9 @@ private:
         if (combo->hasFocus() && animator->keyboardFocus) drawFocus(painter, roundedRect(rect.adjusted(1, 1, -1, -1), 12));
         painter.setFont(combo->font());
         painter.setPen((*theme())("on_surface"));
-        if (!combo->isEditable()) painter.drawText(rect.adjusted(14, 0, -38, 0), Qt::AlignVCenter | Qt::AlignLeft,
+        if (!combo->isEditable()) painter.drawText(mirrored(combo, rect.adjusted(14, 0, -38, 0)), Qt::AlignVCenter | Qt::AlignLeft,
                          combo->fontMetrics().elidedText(combo->currentText(), Qt::ElideRight, int(rect.width()) - 52));
-        painter.translate(rect.right() - 22, rect.center().y());
+        painter.translate(combo->isRightToLeft() ? 22 : rect.right() - 22, rect.center().y());
         painter.rotate(turn);
         drawSymbol(painter, QRectF(-12, -12, 24, 24), "keyboard_arrow_down", 20, (*theme())("on_surface_variant"));
     }
@@ -836,6 +858,7 @@ private:
         const qreal level = Animator::of(meter)->to("level", meter->value() / qreal(qMax(1, meter->maximum())), { 90, effects.curve });
         const QRectF rect(0, meter->height() / 2.0 - 2, meter->width(), 4);
         QPainter painter(meter);
+        mirrorAll(meter, painter);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.fillPath(roundedRect(rect, 2), (*theme())("surface_container_highest"));
         if (level > 0.005)

@@ -1,0 +1,4 @@
+{
+<* for name, value in colors *>  "{{name}}": "{{value.MODE.hex}}",
+<* endfor *>  "mode": "MODE"
+}

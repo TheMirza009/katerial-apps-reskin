@@ -35,6 +35,8 @@ inline constexpr int   sliderInset = 6;   // half the handle width in theme.qss.
 
 // ── Animation ────────────────────────────────────────────────────────────────
 
+inline int lasting(const Motion &motion) { return qRound(motion.duration * animationFactor()); }
+
 inline QEasingCurve easing(const Motion &motion) {
     QEasingCurve curve(QEasingCurve::BezierSpline);
     const auto &c = motion.curve;
@@ -70,7 +72,7 @@ public:
             animation->stop();
             animation->setStartValue(now);
             animation->setEndValue(target);
-            animation->setDuration(motion.duration);
+            animation->setDuration(lasting(motion));
             animation->setEasingCurve(easing(motion));
             animation->start();
         }
@@ -162,9 +164,21 @@ inline QPainterPath roundedRect(const QRectF &rect, qreal radius) {
     return roundedRect(rect, radius, radius, radius, radius);
 }
 
+/// Where a part of a widget goes in right-to-left languages, such as Arabic. Alignments are turned round by Qt.
+inline QRectF mirrored(const QWidget *widget, const QRectF &part) {
+    return widget->isRightToLeft() ? QRectF(widget->width() - part.right(), part.top(), part.width(), part.height()) : part;
+}
+
+// For widgets without text: everything painted after this is mirrored.
+inline void mirrorAll(const QWidget *widget, QPainter &painter) {
+    if (!widget->isRightToLeft()) return;
+    painter.translate(widget->width(), 0);
+    painter.scale(-1, 1);
+}
+
 /// Draws a Material Symbol by name; fill runs from 0 (outline) to 1 (solid).
 inline void drawSymbol(QPainter &painter, const QRectF &rect, const QString &name, int size, const QColor &color, qreal fill = 0) {
-    QFont font("Material Symbols Rounded");
+    QFont font("Katerial Symbols");
     font.setPixelSize(size);
     font.setHintingPreference(QFont::PreferNoHinting);
     font.setVariableAxis(QFont::Tag("FILL"), float(qBound(0.0, fill, 1.0)));
@@ -189,7 +203,7 @@ public:
         auto *animation = new QVariantAnimation(this);
         animation->setStartValue(0.0);
         animation->setEndValue(1.0);
-        animation->setDuration(motion.duration);
+        animation->setDuration(lasting(motion));
         connect(animation, &QVariantAnimation::valueChanged, this, [this, hold](const QVariant &value) {
             opacity = qBound(0.0, (1 - value.toReal()) / (1 - hold), 1.0);
             update();
@@ -230,7 +244,7 @@ public:
         auto *animation = new QVariantAnimation(this);
         animation->setStartValue(0.0);
         animation->setEndValue(1.0);
-        animation->setDuration(enter.duration);
+        animation->setDuration(lasting(enter));
         animation->setEasingCurve(easing(enter));
         connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
             progress = value.toReal();

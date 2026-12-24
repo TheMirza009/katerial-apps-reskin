@@ -63,8 +63,8 @@ Rectangle {
             }
         }
 
-        NumberAnimation on progress { id: spread; running: false; from: 0; to: 1; duration: 1200; easing.type: Easing.OutQuint }
-        NumberAnimation on opacity { id: fade; running: false; to: 0; duration: 600 }
+        NumberAnimation on progress { id: spread; running: false; from: 0; to: 1; duration: 1200 * Theme.animationFactor; easing.type: Easing.OutQuint }
+        NumberAnimation on opacity { id: fade; running: false; to: 0; duration: 600 * Theme.animationFactor }
         Connections {
             target: root.control
             function onPressed() {

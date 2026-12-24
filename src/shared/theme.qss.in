@@ -1,5 +1,6 @@
-/* Sizes, spacing and plain colours for every skinned app. @role@ is a colour from the
-   shell's colors.json. Shapes and motion are painted by style/katerial.cpp.
+/* Sizes, spacing and plain colours for every skinned app. @role@ is a colour, see
+   shared/palettes. Font sizes grow and shrink with the one set in KDE. Shapes and motion are
+   painted by style/katerial.cpp.
    An app can add its own theme.qss.in; see launch.sh. */
 
 /* BASE */
