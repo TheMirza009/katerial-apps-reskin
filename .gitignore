@@ -1,0 +1,6 @@
+# These show real networks and a real user. Only the pictures with made-up names are shared.
+screenshots/wifi-ethernet/*
+!screenshots/wifi-ethernet/status.png
+!screenshots/wifi-ethernet/light-mode.png
+screenshots/users/*
+!screenshots/users/account.png

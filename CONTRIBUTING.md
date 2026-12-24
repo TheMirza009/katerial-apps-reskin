@@ -1,0 +1,37 @@
+# Contributing
+
+## Rules
+
+- Never change the apps, KDE's installed files, or anyone's settings or default apps. The skin only lives inside the app it opens.
+- Keep changes small. Everything in `src/shared/` is used by all apps, so check the other apps after changing it.
+- Follow the Material 3 Expressive specs: a card per section, 16px medium section titles with space below, outlined text fields, space instead of divider lines, and the main button on the far right.
+- Start new source files with `SPDX-License-Identifier: GPL-3.0-or-later`.
+
+## Adding an app
+
+1. Copy `src/skins/bluetooth/run.sh` to a new folder in `src/skins/` and change the command.
+2. Add a `theme.qss.in` there only if the app needs its own rules.
+3. Update the app's row, the count and the version in [README.md](README.md).
+
+A KDE icon without a Material version goes into `src/shared/icons/icons.txt`.
+
+## Testing
+
+There are no automatic checks yet, so look at the pictures. `drive.sh` opens an app in an invisible 1280x720 window, plays steps in it and takes screenshots. It needs `cage` and `bubblewrap`:
+
+```sh
+src/tests/drive.sh "wait 4000;click 700 250;wait 500;shot /tmp/page.png;quit" src/skins/system-monitor/run.sh
+```
+
+- Put `QT_SCALE_FACTOR=1.8` in front to imitate a narrow window.
+- Add `--fake-bluetooth` right after `drive.sh` for pretend Bluetooth devices.
+- Settings go to a throwaway folder, but the network, user accounts, sound and displays are real. Do not press Apply or OK there.
+- Do not put real names, networks or addresses in screenshots.
+
+## Bugs
+
+Add every bug or missing feature to the [bug tracker](BUG%20TRACKER.md), following the rules at its top.
+
+## Version
+
+It is only kept at the top of [README.md](README.md). The middle number is how many apps are done (0.6.0 = six), and the last one goes up with every other commit. 1.0.0 is when every app in the list is done.

@@ -1,0 +1,18 @@
+/* Wi-Fi & Ethernet only. Added after shared/theme.qss.in. */
+
+/* SECTION TITLES: Material "title medium" */
+#connectionSectionLabel, #advancedSectionLabel, #securitySectionLabel, #katerialHeading {
+    color: @primary@; font-size: 16px; font-weight: 500; qproperty-indent: 0;
+    qproperty-alignment: 'AlignLeft | AlignBottom';
+}
+#connectionSectionLabel, #advancedSectionLabel, #securitySectionLabel { padding: 14px 0 8px 0; }
+
+/* STATUS: 8px of space, plus the 8px the card reaches above its first row */
+#katerialHeading { padding-bottom: 16px; }
+#katerialName { color: @on_surface_variant@; }
+
+/* CONNECTION NAME: outline and label are painted by katerial.cpp. 56px = 48px box + 8px for the label */
+#connectionName, #connectionName:focus {
+    background: transparent; border: none; border-radius: 0; font-size: 16px;
+    padding: 16px 16px 8px 14px; min-height: 32px; max-height: 32px;
+}

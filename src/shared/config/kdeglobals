@@ -1,0 +1,4 @@
+# Read by skinned apps only; see launch.sh. Hides divider lines: space and cards separate
+# things, as in the shell. [$i] keeps the user's own value from replacing it.
+[KDE]
+frameContrast[$i]=0.001

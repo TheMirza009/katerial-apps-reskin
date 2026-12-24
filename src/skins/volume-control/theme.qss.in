@@ -1,0 +1,16 @@
+/* Volume Control only. Added after shared/theme.qss.in. */
+#tab, #tab_2, #tab_3, #tab_4, #tab_5,
+#streamsVBox, #recsVBox, #sinksVBox, #sourcesVBox, #cardsVBox { background: @background@; border: none; }
+
+#boldNameLabel { font-weight: 600; }
+#directionLabel { color: @on_surface_variant@; }
+/* Volume text: has no name, but is a rich text label. The app sizes it for its
+   own smaller font, which cuts the text off. */
+QLabel[textFormat="1"], QLabel[textFormat="RichText"] {
+    color: @on_surface_variant@; font-size: 13px;
+    min-width: 104px; max-width: 104px; qproperty-alignment: 'AlignVCenter | AlignRight';
+}
+/* Let long names shrink instead of pushing the buttons off the edge. */
+DeviceWidget #nameLabel, CardWidget #nameLabel { min-width: 60px; }
+DeviceWidget QComboBox, CardWidget QComboBox { min-width: 100px; }
+#deviceButton { padding: 0 34px 0 14px; min-height: 40px; max-height: 40px; max-width: 170px; }

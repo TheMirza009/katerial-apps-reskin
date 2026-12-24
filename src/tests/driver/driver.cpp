@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Test tool: plays mouse and keyboard steps inside an app. KATERIAL_STEPS holds
+// steps separated by ';' :  wait MS | click X Y | right X Y | press X Y | move X Y | release X Y
+//                           wheel X Y DELTA | key NAME | type TEXT | shot FILE | tree | quit
+// X Y count from the corner of the picture, title bar included.
+#include <QGenericPlugin>
+#include <QGuiApplication>
+#include <QKeySequence>
+#include <QProcess>
+#include <QTimer>
+#include <QWidget>
+#include <QApplication>
+#include <QFormLayout>
+#include <QLabel>
+#include <QWindow>
+#include <qpa/qwindowsysteminterface.h>
+
+class Driver : public QObject {
+    Q_OBJECT
+public:
+    Driver() : steps(qEnvironmentVariable("KATERIAL_STEPS").split(';', Qt::SkipEmptyParts)) { QTimer::singleShot(0, this, &Driver::next); }
+
+private:
+    // The newest dialog or popup, like a user would click.
+    static QWindow *window() {
+        QWindow *found = nullptr;
+        for (QWindow *window : QGuiApplication::topLevelWindows())
+            if (window->isVisible() && window->type() != Qt::ToolTip && !window->parent()) found = window;
+        if (QWindow *modal = QGuiApplication::modalWindow()) found = modal;
+        for (QWindow *window : QGuiApplication::topLevelWindows())
+            if (window->isVisible() && window->type() == Qt::Popup) found = window;
+        return found;
+    }
+
+    static QPointF point(const QStringList &words) {
+        const QMargins frame = window()->type() == Qt::Popup ? QMargins() : window()->frameMargins();
+        return { words.value(1).toDouble() - frame.left(), words.value(2).toDouble() - frame.top() };
+    }
+
+    void mouse(const QStringList &words, Qt::MouseButtons held, Qt::MouseButton button, QEvent::Type type) {
+        QWindow *target = window();
+        const QPointF at = point(words);
+        QWindowSystemInterface::handleMouseEvent(target, at, target->mapToGlobal(at), held, button, type);
+    }
+
+    void next() {
+        if (steps.isEmpty()) return;
+        const QString step = steps.takeFirst().trimmed();
+        const QStringList words = step.split(' ');
+        const QString &verb = words.first();
+        int pause = 60;
+        if (verb == "wait") pause = words.value(1).toInt();
+        else if (verb == "quit") return QCoreApplication::exit(0);
+        else if (verb == "shot") return shot(words.value(1));
+        else if (verb == "tree") {
+            for (QWidget *top : QApplication::topLevelWidgets())
+                if (top->isVisible()) tree(top, 0);
+        } else if (!window()) qWarning("driver: no window for %s", qPrintable(step));
+        else if (verb == "move") mouse(words, Qt::NoButton, Qt::NoButton, QEvent::MouseMove);
+        else if (verb == "press") mouse(words, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
+        else if (verb == "release") mouse(words, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
+        else if (verb == "click" || verb == "right") {
+            const auto button = verb == "click" ? Qt::LeftButton : Qt::RightButton;
+            mouse(words, Qt::NoButton, Qt::NoButton, QEvent::MouseMove);
+            mouse(words, button, button, QEvent::MouseButtonPress);
+            QTimer::singleShot(40, this, [this, words, button] { mouse(words, Qt::NoButton, button, QEvent::MouseButtonRelease); });
+            pause = 120;
+        } else if (verb == "wheel") {
+            const QPointF at = point(words);
+            QWindowSystemInterface::handleWheelEvent(window(), at, window()->mapToGlobal(at), {}, { 0, words.value(3).toInt() });
+        } else if (verb == "key") {
+            const auto key = QKeySequence(words.value(1))[0];
+            for (const auto type : { QEvent::KeyPress, QEvent::KeyRelease })
+                QWindowSystemInterface::handleKeyEvent(window(), type, key.key(), key.keyboardModifiers());
+        } else if (verb == "type") {
+            for (const QChar letter : step.mid(5))
+                for (const auto type : { QEvent::KeyPress, QEvent::KeyRelease })
+                    QWindowSystemInterface::handleKeyEvent(window(), type, letter.toUpper().unicode(), Qt::NoModifier, letter);
+        } else qWarning("driver: unknown step %s", qPrintable(step));
+        QTimer::singleShot(pause, this, &Driver::next);
+    }
+
+    // Prints the visible widgets, to see how an app is built.
+    static void tree(const QWidget *widget, int depth) {
+        const auto *label = qobject_cast<const QLabel *>(widget);
+        const QRect g = widget->geometry();
+        qWarning("%*s%s #%s %d,%d %dx%d %s %s", depth * 2, "", widget->metaObject()->className(), qPrintable(widget->objectName()), g.x(), g.y(), g.width(), g.height(),
+                 widget->layout() ? widget->layout()->metaObject()->className() : "", label ? qPrintable('"' + label->text() + '"') : "");
+        for (const QObject *child : widget->children())
+            if (const auto *next = qobject_cast<const QWidget *>(child); next && next->isVisible()) tree(next, depth + 1);
+    }
+
+    void shot(const QString &file) {
+        auto *grim = new QProcess(this);
+        connect(grim, &QProcess::finished, this, [this, grim] { grim->deleteLater(); next(); });
+        grim->start("grim", { file });
+    }
+
+    QStringList steps;
+};
+
+class DriverPlugin : public QGenericPlugin {
+    Q_OBJECT
+    Q_PLUGIN_METADATA(IID QGenericPluginFactoryInterface_iid FILE "driver.json")
+public:
+    QObject *create(const QString &, const QString &) override { return new Driver; }
+};
+
+#include "driver.moc"

@@ -1,0 +1,14 @@
+[Icon Theme]
+Name=Katerial
+Comment=Material Symbols under KDE icon names; anything else comes from Breeze
+Inherits=breeze,hicolor
+FollowsColorScheme=true
+Hidden=true
+Directories=symbols
+
+[symbols]
+Size=24
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Actions

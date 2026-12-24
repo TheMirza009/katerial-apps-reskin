@@ -1,0 +1,33 @@
+# Anything not listed here comes from KDE's own style.
+module Katerial
+import org.kde.desktop
+BusyIndicator 1.0 BusyIndicator.qml
+Button 1.0 Button.qml
+CheckBox 1.0 CheckBox.qml
+CheckDelegate 1.0 CheckDelegate.qml
+ComboBox 1.0 ComboBox.qml
+Dialog 1.0 Dialog.qml
+DialogButtonBox 1.0 DialogButtonBox.qml
+HorizontalHeaderView 1.0 HorizontalHeaderView.qml
+ItemDelegate 1.0 ItemDelegate.qml
+Menu 1.0 Menu.qml
+MenuItem 1.0 MenuItem.qml
+RadioButton 1.0 RadioButton.qml
+ScrollBar 1.0 ScrollBar.qml
+ScrollView 1.0 ScrollView.qml
+Slider 1.0 Slider.qml
+SpinBox 1.0 SpinBox.qml
+Switch 1.0 Switch.qml
+TextField 1.0 TextField.qml
+ToolButton 1.0 ToolButton.qml
+ToolTip 1.0 ToolTip.qml
+internal Surface Surface.qml
+internal RowSurface RowSurface.qml
+internal CheckIndicator CheckIndicator.qml
+internal ButtonContent ButtonContent.qml
+singleton Motion 1.0 Motion.qml
+internal OutlinedBox OutlinedBox.qml
+internal FormCards FormCards.qml
+internal Cookie Cookie.qml
+TreeRow 1.0 TreeRow.qml
+ToolBar 1.0 ToolBar.qml

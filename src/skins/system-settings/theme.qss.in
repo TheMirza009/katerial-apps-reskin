@@ -1,0 +1,26 @@
+/* System Settings only: its classic (Widgets) pages. Added after shared/theme.qss.in and
+   wifi-ethernet/theme.qss.in. Cards around loose settings are painted by katerial.cpp. */
+
+/* SECTIONS: Material "title medium" above a card */
+ModuleView QGroupBox {
+    background: @surface_container@; border-radius: 23px; margin-top: 40px; padding: 14px 12px;
+    font-size: 16px; font-weight: 500;
+}
+ModuleView #kcfg_whatToRemember { margin-top: 0; }
+ModuleView QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 4px; top: 8px; color: @on_surface@; }
+
+/* TEXT FIELDS: outlined */
+ModuleView QLineEdit, ModuleView QTextEdit, ModuleView QPlainTextEdit { background: transparent; border: 1px solid @outline@; padding: 8px 13px; }
+ModuleView QLineEdit:focus, ModuleView QTextEdit:focus, ModuleView QPlainTextEdit:focus { border: 2px solid @primary@; padding: 7px 12px; }
+ModuleView QLineEdit:disabled { border-color: @outline_variant@; }
+ModuleView QComboBox QLineEdit, ModuleView QAbstractSpinBox QLineEdit { border: none; padding: 0; }
+
+/* LISTS */
+ModuleView QListView, ModuleView QTreeView, ModuleView QTableView { background: @surface_container@; alternate-background-color: @surface_container@; }
+ModuleView QGroupBox QListView { background: @surface_container_high@; alternate-background-color: @surface_container_high@; }
+
+/* NO DIVIDER LINES: space separates */
+ModuleView QFrame[frameShape="4"], ModuleView QFrame[frameShape="5"] { border: none; background: transparent; color: transparent; }
+
+/* FONT MANAGEMENT: narrower buttons, so the page fits */
+ModuleView QSplitter QPushButton { padding: 10px 12px; }
