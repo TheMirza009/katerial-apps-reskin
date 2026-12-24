@@ -14,6 +14,7 @@ unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME QT_STYLE_OVERRIDE
 
 switch="choose Open these apps with the skin"
 apply="choose Apply;wait 1500"
+basic="wheel 760 500 -6000;wait 800;choose Give these apps the same colours and shapes" # further down the page
 
 new_home() { # <name>
     export HOME="$homes/$1" XDG_RUNTIME_DIR="$homes/$1/run" KATERIAL_TEST_CONFIG="$homes/$1/.config"
@@ -28,8 +29,9 @@ check() { # <what> <command ...>
     if "${@:2}"; then echo "ok      $1"; else echo "FAILED  $1"; return 1; fi
 }
 open_page() { "$tests/drive.sh" "wait 5000;$2;shot $pictures/$1.png;quit" systemsettings kcm_katerialreskin >"$HOME/$1.log" 2>&1; }
-chosen() { sed -n 's/^Apps=//p' "$HOME/.config/katerialreskinrc"; }
+chosen() { sed -n "s/^${1:-Apps}=//p" "$HOME/.config/katerialreskinrc"; }
 opens() { [[ "$(sed -n '/^Exec=/{p;q}' "$entries/$1")" == "Exec=\"$installed/skins/$2\""* ]]; } # the entry itself, not its right-click menu
+has_basic() { grep -qF "Exec=\"$installed/shared/launch.sh\" --basic $2" "$entries/$1"; }
 is_ours() { [[ "$(readlink -f "$(type -P "$1")")" == "$installed/shared/command.sh" ]]; }
 is_normal() { ! is_ours "$1"; }
 has_picture() { [[ -s "$pictures/$1.png" ]]; }
@@ -82,6 +84,31 @@ everyday() {
     check "and no settings or build" [ -z "$(find "$HOME" -iname '*katerial*')" ] || find "$HOME" -iname '*katerial*'
 }
 
+# ── The basic look ───────────────────────────────────────────────────────────
+
+basic_look() {
+    new_home basic
+    "$project/install.sh" --yes >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
+    check "the basic look is off by default" is_normal dolphin
+    open_page basic-on "$basic;choose Ark;$apply"
+    check "page, skinned: basic look switched on without Ark" [ "$(chosen Basic)" = "dolphin,plasma-discover,kinfocenter,spectacle,konsole,haruna,kmenuedit,plasma-emojier,plasma-welcome,drkonqi-coredump-gui" ]
+    check "Dolphin has it from the menu" has_basic org.kde.dolphin.desktop dolphin
+    check "and by its command" is_ours dolphin
+    check "Spectacle has it from the menu, and is not started another way" has_basic org.kde.spectacle.desktop spectacle
+    check "(no D-Bus start)" [ -z "$(grep DBusActivatable "$entries/org.kde.spectacle.desktop")" ]
+    check "Ark opens as before" is_normal ark
+    "$tests/drive.sh" "wait 4000;shot $pictures/konsole.png;quit" konsole -e sh -c "env >'$HOME/inside.txt'; sleep 9" >"$HOME/konsole.log" 2>&1
+    check "programs opened from Konsole do not get the look" [ -s "$HOME/inside.txt" -a -z "$(grep -E '^QT_STYLE_OVERRIDE|^QT_PLUGIN_PATH=.*katerial-reskin' "$HOME/inside.txt")" ]
+
+    open_page all-off "$switch;$basic;$apply"
+    check "page, skinned: basic look and skins switched off" [ -z "$(chosen)$(chosen Basic)" ]
+    open_page normal-basic "$basic;$apply"
+    check "page, normal style: basic look switched on" is_ours dolphin
+    open_page normal-basic-off "$basic;$apply"
+    check "page, normal style: basic look switched off" is_normal dolphin
+    check "its menu entry is KDE's again" [ ! -e "$entries/org.kde.dolphin.desktop" ]
+}
+
 # ── A page that does not work ────────────────────────────────────────────────
 
 broken() {
@@ -107,6 +134,7 @@ broken() {
 
 everyday >"$homes/everyday.txt" &
 broken >"$homes/broken.txt" &
+basic_look >"$homes/basic.txt" &
 wait
-cat "$homes/everyday.txt" "$homes/broken.txt" 
+cat "$homes/everyday.txt" "$homes/basic.txt" "$homes/broken.txt"
 ! grep -q '^FAILED' "$homes"/*.txt

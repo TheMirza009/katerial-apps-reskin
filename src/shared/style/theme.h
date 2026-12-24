@@ -108,6 +108,7 @@ public:
     void apply() {
         writeScheme();
         qApp->setPalette(palette());
+        if (isBasic) return; // it has no stylesheet
         QString sheet;
         for (const QString &name : sheets) {
             QFile file(name);
@@ -210,7 +211,7 @@ private:
     QPalette palette() const {
         const Theme &role = *this;
         QPalette palette(role("on_surface"), role("surface_container_highest"), role("surface_bright"), role("surface_dim"),
-                         role("outline_variant"), role("on_surface"), role("on_surface"), role("background"), role("background"));
+                         role("outline_variant"), role("on_surface"), role("on_surface"), role("background"), role(window));
         palette.setColor(QPalette::AlternateBase, role("surface_container_low"));
         palette.setColor(QPalette::Highlight, role(highlight));
         palette.setColor(QPalette::HighlightedText, role("on_secondary_container"));
@@ -245,9 +246,9 @@ private:
         auto next = std::make_unique<QTemporaryFile>(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/katerial-XXXXXX.colors");
         if (!next->open()) return qWarning("katerial: cannot write the colour scheme");
         const QString text = "[General]\nName=Katerial Reskin\n\n"
-            + set("Window", "background", "surface_container_low", "on_surface", "on_surface_variant")
+            + set("Window", window, "surface_container_low", "on_surface", "on_surface_variant")
             + set("View", "background", "surface_container_low", "on_surface", "on_surface_variant")
-            + set("Header", "background", "background", "on_surface", "on_surface_variant")
+            + set("Header", window, window, "on_surface", "on_surface_variant")
             + set("Button", "surface_container_highest", "surface_container_high", "on_surface", "on_surface_variant")
             + set("Selection", highlight, highlight, "on_secondary_container", "on_secondary_container")
             + set("Tooltip", "inverse_surface", "inverse_surface", "inverse_on_surface", "inverse_on_surface")
@@ -261,6 +262,10 @@ private:
     // KDE also draws charts in the highlight colour, so an app with charts sets KATERIAL_HIGHLIGHT=primary in
     // its run.sh. Text keeps its colour: selected rows are painted by our controls, on secondary_container.
     const char *const highlight = qEnvironmentVariable("KATERIAL_HIGHLIGHT") == "primary" ? "primary" : "secondary_container";
+
+    // The basic look has no cards, so there bars and sidebars stand out from the contents, as in KDE.
+    const bool isBasic = qEnvironmentVariable("QT_STYLE_OVERRIDE") == "KaterialBasic";
+    const char *const window = isBasic ? "surface_container" : "background";
 
     static constexpr auto settingsFile = "katerialreskinrc";
     const QString configFolder = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
@@ -276,4 +281,12 @@ private:
 inline Theme *theme() {
     static Theme *shared = new Theme;
     return shared;
+}
+
+/// Tells launch.sh that the app has started: it did not crash before this.
+inline void watchStart(QObject *style) {
+    static constexpr int startTime = 5000; // ms after which an app has survived its start
+    const auto started = [file = qEnvironmentVariable("KATERIAL_STARTING")] { QFile::remove(file); };
+    QTimer::singleShot(startTime, style, started);
+    QObject::connect(qApp, &QCoreApplication::aboutToQuit, style, started);
 }

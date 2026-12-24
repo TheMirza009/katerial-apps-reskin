@@ -15,6 +15,7 @@ class Page : public KQuickManagedConfigModule {
     Q_OBJECT
     Q_PROPERTY(Settings *settings MEMBER settings CONSTANT)
     Q_PROPERTY(QVariantList apps READ apps CONSTANT)
+    Q_PROPERTY(QVariantList basicApps READ basicApps CONSTANT)
     Q_PROPERTY(QString noWallpaper MEMBER noWallpaper CONSTANT)
     Q_PROPERTY(bool installed READ installed CONSTANT)
     Q_PROPERTY(bool commandsAreUsed READ commandsAreUsed CONSTANT)
@@ -45,6 +46,20 @@ public:
             const QString command = entry.readEntry("Exec").section(' ', 0, 0);
             if (command.isEmpty() || QStandardPaths::findExecutable(command).isEmpty()) continue;
             found.append(QVariantMap { { "id", id }, { "name", entry.readEntry("Name") }, { "icon", entry.readEntry("Icon") } });
+        }
+        return found;
+    }
+
+    /// The installed apps that can get the basic look: { id, name }.
+    QVariantList basicApps() const {
+        QVariantList found;
+        QFile list(shared + "/basic.txt");
+        if (!list.open(QFile::ReadOnly)) return found;
+        for (const QString &line : QString::fromUtf8(list.readAll()).split('\n')) {
+            const QStringList words = line.split(' ', Qt::SkipEmptyParts); // command, menu entry
+            if (words.size() != 2 || QStandardPaths::findExecutable(words[0]).isEmpty()) continue;
+            const KConfig file(QStandardPaths::locate(QStandardPaths::ApplicationsLocation, words[1] + ".desktop"), KConfig::SimpleConfig);
+            found.append(QVariantMap { { "id", words[0] }, { "name", file.group("Desktop Entry").readEntry("Name", words[0]) } });
         }
         return found;
     }

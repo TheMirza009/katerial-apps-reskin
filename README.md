@@ -2,7 +2,7 @@
 
 A Material 3 Expressive look for the KDE and Qt apps you already have, in the colours of your wallpaper.
 
-**Version 0.6.1** · **6 of 14 apps done**
+**Version 0.6.2** · **6 of 15 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -52,13 +52,18 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 5 | System Settings | Done | `src/skins/system-settings/run.sh` | `systemsettings` |
 | 6 | System Monitor | Done | `src/skins/system-monitor/run.sh` | `plasma-systemmonitor` |
 | 7 | Dolphin | Next | | `dolphin` |
-| 8 | Easy Effects | Planned | | `easyeffects` |
+| 8 | Easy Effects | Later, not a KDE app | | `easyeffects` |
 | 9 | Discover | Planned | | `plasma-discover` |
 | 10 | Ark | Planned | | `ark` |
 | 11 | Info Center | Planned | | `kinfocenter` |
 | 12 | Spectacle | Planned | | `spectacle` |
 | 13 | Haruna | Planned | | `haruna` |
 | 14 | Konsole | Planned | | `konsole` |
+| 15 | Firewall | Later, needs a GTK theme | | `firewall-config` |
+
+**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout: Dolphin, Discover, Ark, Info Center, Spectacle, Konsole, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings).
+
+![Dolphin with the basic look](screenshots/basic-look/dolphin.png)
 
 GTK, GNOME and Electron apps cannot be skinned this way.
 
@@ -101,12 +106,15 @@ After installing, System Settings has a Katerial Reskin page under Colours & The
 
 - **Colours:** light, dark or the same as your system, and made from your wallpaper or from a main colour you pick. Open apps change right away.
 - **Default apps:** choose which apps open with the skin from your normal menu entries, buttons and shortcuts. Turn the switch off to get all normal apps back. System Settings then has KDE's own look, and keeps only this page.
+- **Other KDE apps:** switch on the basic look, for all of them or only for some.
+
+An app opened in another way, for example by a program that starts it directly, has its normal look.
 
 For the normal app just once, right-click its menu entry and choose "Open Without the Skin".
 
 Your buttons and shortcuts only open the skinned apps when `~/.local/bin` comes first in your `PATH`. The page tells you if it does not. Menu entries and commands that you made yourself are left alone.
 
-You can also run an app's script without installing, such as `src/skins/system-settings/run.sh`. Extra arguments go to the app.
+You can also run an app's script without installing, such as `src/skins/system-settings/run.sh`, or `src/shared/launch.sh --basic dolphin` for the basic look. Extra arguments go to the app.
 
 ## Known limits
 
@@ -118,12 +126,13 @@ All known problems are in the [bug tracker](BUG%20TRACKER.md).
 
 ## How it works
 
-[`launch.sh`](src/shared/launch.sh) opens the app with a few environment variables that load the skin into that one app. [`menu.sh`](src/shared/menu.sh) makes the menu entries, and the stand-in commands in `~/.local/bin`, for apps that open with the skin by default. System Settings always has them, because its [`normal.sh`](src/skins/system-settings/normal.sh) adds the Katerial Reskin page.
+[`launch.sh`](src/shared/launch.sh) opens the app with a few environment variables that load the skin into that one app. [`menu.sh`](src/shared/menu.sh) makes the menu entries, and the stand-in commands in `~/.local/bin`, for apps that open with the skin or the basic look by default. System Settings always has them, because its [`normal.sh`](src/skins/system-settings/normal.sh) adds the Katerial Reskin page.
 
 | Folder | What is in it |
 |---|---|
 | `src/skins/` | One folder per app: the script that opens it, and its own rules if it needs any |
-| `src/shared/style/` | Qt style plugin for classic (Widgets) windows, plus the wallpaper palette |
+| `src/shared/style/` | Qt style plugin for classic (Widgets) windows, the basic look (`basic.h`), and the wallpaper palette |
+| `src/shared/basic.txt` | The apps that can get the basic look |
 | `src/shared/controls/Katerial/` | The same look for Qt Quick (QML) pages |
 | `src/shared/kirigami/` | Restyled parts of KDE's Kirigami, such as cards |
 | `src/shared/icons/` | KDE icon names mapped to Material Symbols |

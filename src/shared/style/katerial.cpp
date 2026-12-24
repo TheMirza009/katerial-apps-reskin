@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Material 3 Expressive look and motion for KDE and Qt Widgets apps, loaded as a Qt style.
 // It only paints and animates widgets. It never touches what an app does.
+#include "basic.h"
 #include "motion.h"
 #include "quick.h"
 #include <KIconLoader>
@@ -33,7 +34,6 @@
 #include <QTabWidget>
 #include <QToolButton>
 
-static constexpr int startTime = 5000; // ms after which an app has survived its start
 static constexpr int fullVolume = 100; // Volume Control marks this on its sliders
 
 // Tab name to Material Symbol. Other names get defaultTabIcon.
@@ -97,11 +97,7 @@ public:
         loadFonts();
         sheetScheduled = true;
         QTimer::singleShot(0, this, [] { theme()->apply(); });
-
-        // Tells launch.sh that the app has started: it did not crash before this.
-        const auto started = [] { QFile::remove(qEnvironmentVariable("KATERIAL_STARTING")); };
-        QTimer::singleShot(startTime, this, started);
-        connect(qApp, &QCoreApplication::aboutToQuit, this, started);
+        watchStart(this);
     }
 
     // Clicking a slider jumps there, as it does in the shell.
@@ -930,7 +926,10 @@ class KaterialPlugin : public QStylePlugin {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QStyleFactoryInterface_iid FILE "katerial.json")
 public:
-    QStyle *create(const QString &key) override { return key.toLower() == "katerial" ? new KaterialStyle : nullptr; }
+    QStyle *create(const QString &key) override { 
+        const QString name = key.toLower();
+        return name == "katerial" ? new KaterialStyle : name == "katerialbasic" ? static_cast<QStyle *>(new BasicStyle) : nullptr;
+    }
 };
 
 #include "katerial.moc"

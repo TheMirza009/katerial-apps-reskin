@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Opens an installed app with the shared Material 3 skin. Changes nothing on the system.
 #   launch.sh <app folder> <command> [arguments]
+#   launch.sh --basic <command> [arguments]   for apps without a skin of their own: only the basic look
 #   launch.sh --build        only builds the skin, if that is needed
 # The app folder may hold a theme.qss.in with extra rules for that app. An app that shows
 # another one inside it can load that one's rules too, by setting KATERIAL_ALSO to its folder.
@@ -10,6 +11,8 @@ shared="$(cd "$(dirname "$0")" && pwd)"
 source "$shared/common.sh"
 quiet=""
 if [[ "$1" == --build ]]; then quiet=yes; set -- "$shared/.." true; fi
+basic=""
+if [[ "$1" == --basic ]]; then basic=yes; fi
 app="$1"; shift
 command=("$(real_command "$1")" "${@:2}")
 normal=("${command[@]}")
@@ -59,7 +62,7 @@ build_skin() {
     say "Building the skin. This takes a moment and is only needed after an update."
     rm -rf "$new"
     if cmake -S "$shared/style" -B "$new" -DCMAKE_BUILD_TYPE=Release && cmake --build "$new" --parallel "$(nproc)" \
-        && (skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$new/check" "$shared/style/check.qml"); then
+        && (basic=""; skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$new/check" "$shared/style/check.qml"); then
         rm -rf "$build"
         mv "$new" "$build"
         echo "$versions" >"$build/versions"
@@ -83,6 +86,11 @@ skin() {
     export KATERIAL_SHARED="$shared"
     export KATERIAL_COLORS="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/user/generated/colors.json"
     export KATERIAL_PALETTES="$palettes"
+    if [[ -n "$basic" ]]; then # style/basic.h gives programs opened from the app the old values back
+        for name in QT_PLUGIN_PATH QT_STYLE_OVERRIDE QT_QPA_PLATFORMTHEME; do export "KATERIAL_OLD_$name=${!name:-}"; done
+        export QT_PLUGIN_PATH="$1/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE=KaterialBasic QT_QPA_PLATFORMTHEME=kde
+        return
+    fi
     export KATERIAL_QSS="$shared/theme.qss.in"
     for folder in "${KATERIAL_ALSO:-}" "$app"; do
         [[ ! -f "$folder/theme.qss.in" ]] || KATERIAL_QSS+=":$folder/theme.qss.in"

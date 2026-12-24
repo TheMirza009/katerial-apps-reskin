@@ -1,0 +1,13 @@
+# KDE apps that can get the basic look: their command, and the menu entry with their name and icon.
+# An app that gets a skin of its own in skins/ leaves this list.
+dolphin              org.kde.dolphin
+plasma-discover      org.kde.discover
+ark                  org.kde.ark
+kinfocenter          org.kde.kinfocenter
+spectacle            org.kde.spectacle
+konsole              org.kde.konsole
+haruna               org.kde.haruna
+kmenuedit            org.kde.kmenuedit
+plasma-emojier       org.kde.plasma.emojier
+plasma-welcome       org.kde.plasma-welcome
+drkonqi-coredump-gui org.kde.drkonqi.coredump.gui

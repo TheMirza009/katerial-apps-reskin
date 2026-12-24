@@ -11,7 +11,10 @@
 
 1. Copy `src/skins/bluetooth/run.sh` and `app.desktop` to a new folder in `src/skins/`. Change the command in both, and the name and icon in `app.desktop`: the installer and the Katerial Reskin page use them.
 2. Add a `theme.qss.in` there only if the app needs its own rules.
-3. Update the app's row, the count and the version in [README.md](README.md).
+3. Take the app out of `src/shared/basic.txt`, if it is there.
+4. Update the app's row, the count and the version in [README.md](README.md).
+
+The basic look is for KDE apps without a skin. To offer it for another one, add a line to `src/shared/basic.txt`. `src/shared/style/basic.h` paints it on top of KDE's Breeze style: it only changes shapes and colours, never sizes or positions, and has no rules for single apps.
 
 A KDE icon without a Material version goes into `src/shared/icons/icons.txt`. The skin only includes the symbols it uses, so add new ones with `src/shared/fonts/cut_symbols.py`. It needs the full Material Symbols font and Python's fontTools.
 

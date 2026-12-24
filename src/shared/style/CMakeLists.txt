@@ -22,7 +22,7 @@ if(Qt6_VERSION VERSION_LESS oldest_qt OR KF6IconThemes_VERSION VERSION_LESS olde
 endif()
 
 # The style plugin
-add_library(katerial MODULE katerial.cpp theme.h motion.h quick.h)
+add_library(katerial MODULE katerial.cpp basic.h theme.h motion.h quick.h)
 target_link_libraries(katerial PRIVATE Qt6::Widgets Qt6::Qml Qt6::DBus KF6::KirigamiPlatform KF6::IconThemes KF6::ConfigGui)
 target_compile_options(katerial PRIVATE -Wall -Wextra)
 set_target_properties(katerial PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins/styles")

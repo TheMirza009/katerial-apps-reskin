@@ -52,6 +52,9 @@ All of these were tried on the Arch computer, in an invisible window with a thro
 | | System Settings in KDE's normal style with our page added, light and dark (`page-only`) | Works |
 | | Turning the skins off and on from the page in both styles, updating and uninstalling (`install_test.sh`) | Works |
 | | Our page is missing, cannot be built or crashes (`install_test.sh`) | System Settings opens without it |
+| Basic look | KDE's eleven apps without a skin, dark and light (`basic`, `basic-light`) | Works. Spectacle only showed its message that it needs KWin, so its own windows were not seen. Menus and dropdowns were only seen in a test window |
+| | Switching it on and off from the page in both styles, and programs opened from Konsole (`install_test.sh`) | Works, those programs keep their normal look |
+| | It crashes at the start (`basic-crash`) | Normal app |
 | Folders | Spaces, quotes and non-English letters (`odd-path`) | Works |
 | | Read-only project folder (`read-only-project`) | Works |
 | | Cache that cannot be written, full disk (`no-cache`, `full-disk`) | Normal app |
@@ -77,6 +80,8 @@ Start time until the window appears, and memory with the window open. Middle of 
 | Users | 665 ms | 649 ms | 242 MB | 244 MB |
 | System Settings | 769 ms | 781 ms | 258 MB | 260 MB |
 | System Monitor | 672 ms | 652 ms | 257 MB | 266 MB |
+| Dolphin, basic look | 216 ms | 232 ms | 51 MB | 52 MB |
+| Konsole, basic look | 187 ms | 210 ms | 52 MB | 52 MB |
 
 Building the skin takes about 12 seconds here. It happens at the first start and after an update of Qt, KDE Frameworks, Plasma or the skin.
 
@@ -113,6 +118,7 @@ These are not promised to stay the same, so look here first after an update that
 | `KDE_COLOR_SCHEME_PATH`, which gives one app its own colours | `style/theme.h` | Some colours in Qt Quick pages stay KDE's |
 | Where System Settings looks for pages, and its category "themes" | `settings/` | The Katerial Reskin page is missing |
 | System Settings loads extra pages from `QT_PLUGIN_PATH` | `normal.sh`, `launch.sh` | The Katerial Reskin page is missing |
+| KDE's Breeze style paints the parts that the basic look leaves alone, and Qt Quick controls are painted with the Widgets style | `style/basic.h` | Some controls get Breeze's own look |
 | `KDE_KIRIGAMI_FORMS_STYLE=cards` | `launch.sh` | New KDE forms get KDE's own look |
 
 Reduced so far: folders come from Qt's own settings instead of fixed Arch paths, the icon and symbol fonts are included, and KDE's platform theme is always loaded, so apps get the same parts on each desktop.

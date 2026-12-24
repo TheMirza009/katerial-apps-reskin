@@ -121,6 +121,35 @@ KCM.SimpleKCM {
                 onToggled: settings.apps = kcm.apps.map(app => app.id).filter(id => id === modelData.id ? checked : settings.apps.includes(id))
             }
         }
+
+        // ── Basic look ───────────────────────────────────────────────────────
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "Other KDE apps"
+        }
+        QQC2.Switch {
+            Kirigami.FormData.label: "Basic look:"
+            text: "Give these apps the same colours and shapes"
+            enabled: kcm.installed
+            checked: settings.basic.length > 0
+            onToggled: settings.basic = checked ? kcm.basicApps.map(app => app.id) : []
+        }
+        QQC2.Label {
+            Layout.maximumWidth: 360
+            text: "These apps have no skin of their own yet. The basic look does not change their layout."
+            font: Kirigami.Theme.smallFont
+            wrapMode: Text.Wrap
+        }
+        Repeater {
+            model: kcm.basicApps
+            QQC2.CheckBox {
+                required property var modelData
+                text: modelData.name
+                enabled: kcm.installed && settings.basic.length > 0
+                checked: settings.basic.includes(modelData.id)
+                onToggled: settings.basic = kcm.basicApps.map(app => app.id).filter(id => id === modelData.id ? checked : settings.basic.includes(id))
+            }
+        }
     }
 
     QQC2.ButtonGroup { id: modes }

@@ -125,6 +125,23 @@ about[default-apps]="Installed, and the normal commands open the skins"
 case_default-apps() { no_matugen; installed --yes; }
 about[page-only]="Installed with the skins off: System Settings is normal, dark, with our page and wallpaper colours"
 case_page-only() { apps=system-settings; case_wallpaper; use_scheme BreezeDark; installed --no kcm_katerialreskin; }
+# BASIC LOOK
+about[basic]="The basic look, in the KDE apps without a skin of their own"
+case_basic() {
+    use_shell_colours <"$source_folder/shared/palettes/dark.json"
+    apps="$(sed '/^#/d; s/ .*//' "$project/shared/basic.txt" | while read -r app; do ! type -P "$app" >/dev/null || echo "$app"; done)"
+    [[ ! -d /run/dbus ]] || sandbox+=" --tmpfs /run/dbus" # no system services, so nothing can ask for a password
+    wrapper="$home/basic" # opens the app that belongs to the name of the folder
+    printf '#!/usr/bin/env bash\nexec "%s/shared/launch.sh" --basic "$(basename "$(dirname "$1")")"\n' "$project" >"$wrapper"
+    chmod +x "$wrapper"
+}
+about[basic-light]="The basic look in light colours"
+case_basic-light() { case_basic; use_settings '[Colours]\nMode=light\n'; }
+about[basic-crash]="The basic look crashes while the app starts"
+case_basic-crash() {
+    want=normal; new_cache; copy_project broken; case_basic; apps="dolphin"
+    sed -i 's|^        watchStart(this);|&\n        qFatal("a test");|' "$project/shared/style/basic.h"
+}
 # DISPLAY
 for scale in 1.25 1.5 2; do
     about[scale-$scale]="Display scale $scale"
@@ -174,11 +191,12 @@ groups_fonts="large-fonts other-icons"
 groups_settings="no-animations kvantum qt6ct no-platform-theme gnome gnome-switch plasma no-kde-theme"
 groups_folders="odd-path read-only-project no-cache full-disk"
 groups_installed="default-apps page-only"
+groups_basic="basic basic-light basic-crash"
 groups_display="scale-1.25 scale-1.5 scale-2 x11"
 groups_languages="german urdu arabic japanese"
 groups_missing="no-cmake no-compiler no-dev-files no-app"
 groups_updates="update build-fails part-fails crash"
-everything="normal $groups_colours $groups_fonts $groups_settings $groups_folders $groups_installed $groups_display $groups_languages $groups_missing $groups_updates"
+everything="normal $groups_colours $groups_fonts $groups_settings $groups_folders $groups_installed $groups_basic $groups_display $groups_languages $groups_missing $groups_updates"
 
 # ── Running ──────────────────────────────────────────────────────────────────
 

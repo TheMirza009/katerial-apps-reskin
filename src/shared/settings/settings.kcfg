@@ -11,5 +11,6 @@
     </group>
     <group name="Default">
         <entry name="Apps" type="StringList"/> <!-- folders in skins/ whose skin opens by default -->
+        <entry name="Basic" type="StringList"/> <!-- commands in basic.txt that open with the basic look -->
     </group>
 </kcfg>
