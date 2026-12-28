@@ -65,6 +65,7 @@ IFS=: read -ra system <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 skinned=" $(chosen Apps) "
 for folder in "$skins"/*/; do
     app="$(basename "$folder")"
+    [[ -f "$folder/app.desktop" ]] || continue # only opened by its run.sh, such as the file dialog
     read -ra command < <(sed -n 's/^Exec=//p' "$folder/app.desktop")
     normal="$(real_command "${command[0]}")"
     [[ -n "$normal" ]] || continue # the app is not installed

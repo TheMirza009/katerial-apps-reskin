@@ -21,6 +21,7 @@
 #include <QProxyStyle>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QDialog>
 #include <QDialogButtonBox>
 #include <QScrollArea>
 #include <QSet>
@@ -32,7 +33,9 @@
 #include <QStylePlugin>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QToolBar>
 #include <QToolButton>
+#include <QTreeView>
 
 static constexpr int fullVolume = 100; // Volume Control marks this on its sliders
 
@@ -60,6 +63,11 @@ static const QSet<QString> loosePages { "ProxyDialogUI", "KWinScreenEdgesConfigU
 static const QSet<QString> outsideCard { "infoLabel", "monitor" }; // on Screen Edges
 static constexpr int pageMargin = 16, formPadding = 16;
 
+static constexpr int dialogSpace = 8, groupSpace = 12; // around the file dialog, and between its groups
+static constexpr int placeRadius = 12; // of the rows in its list of places, until one is chosen
+static constexpr int placeIcon = 20; // in its list of places
+static constexpr int moreButton = 24; // at the end of its toolbar when it is too narrow, as in theme.qss.in
+
 // ── Volume Control ───────────────────────────────────────────────────────────
 
 /// The row a widget belongs to. Null in every other app.
@@ -67,6 +75,14 @@ inline QWidget *cardOf(QWidget *widget) {
     for (; widget; widget = widget->parentWidget())
         if (widget->inherits("StreamWidget") || widget->inherits("DeviceWidget") || widget->inherits("CardWidget")) return widget;
     return nullptr;
+}
+
+// ── File dialog ──────────────────────────────────────────────────────────────
+
+/// KDE's open or save dialog around a widget. Null in every other window.
+inline QWidget *fileDialogOf(QWidget *widget) {
+    while (widget && !widget->inherits("KFileWidget")) widget = widget->parentWidget();
+    return widget;
 }
 
 // ── Style ────────────────────────────────────────────────────────────────────
@@ -77,7 +93,7 @@ public:
     KaterialStyle() : QProxyStyle("fusion") {
         // Despite its name, this is the way to change KDE's icon theme for one app.
         // QIcon::setThemeName would skip KDE's code that colours the icons.
-        KIconTheme::forceThemeForTests("KaterialReskin");
+        KIconTheme::forceThemeForTests(iconTheme());
         KIconLoader::global()->reconfigure({});
         QuickTheme::registerType();
         connect(theme(), &Theme::aboutToChange, this, [this] {
@@ -109,9 +125,72 @@ public:
         return QProxyStyle::styleHint(hint, option, widget, data);
     }
 
+    // File dialog: its list of places draws rows without telling which widget they are in, so the
+    // stylesheet cannot reach them. For the tree see joinTreeRow.
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override {
+        if (element == PE_PanelItemViewRow && widget && widget->inherits("KDirOperatorDetailView")) return joinTreeRow(option, painter, widget);
+        const auto *item = element == PE_PanelItemViewItem ? qstyleoption_cast<const QStyleOptionViewItem *>(option) : nullptr;
+        if (!item || widget || !item->widget || !item->widget->inherits("KFilePlacesView")) return QProxyStyle::drawPrimitive(element, option, painter, widget);
+        const bool selected = item->state.testFlag(State_Selected);
+        // The pills fade with the choice and the mouse. The rows have no widgets of their own, so the
+        // view's viewport keeps the values, one for each row, found by where it is.
+        auto *view = qobject_cast<QAbstractScrollArea *>(const_cast<QWidget *>(item->widget));
+        Animator *animator = Animator::of(view ? view->viewport() : const_cast<QWidget *>(item->widget));
+        const QString place = QString::number(item->rect.top());
+        const qreal chosen = animator->to("s" + place, selected ? 1 : 0, effects), hovered = animator->to("h" + place, item->state.testFlag(State_MouseOver) ? 1 : 0, effects);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        // Rounder while chosen: a smaller radius at rest and under the mouse, which grows into a full pill
+        const qreal full = item->rect.height() / 2.0;
+        const QPainterPath pill = roundedRect(item->rect, placeRadius + (full - placeRadius) * chosen);
+        painter->setOpacity(painter->opacity() * hovered * (1 - chosen));
+        painter->fillPath(pill, (*theme())("surface_container_high"));
+        painter->restore();
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setOpacity(painter->opacity() * chosen);
+        painter->fillPath(pill, (*theme())("secondary_container"));
+        painter->restore();
+        // KDE places the icon, the name and the eject button in this same row next, 4px apart and 4px from
+        // the edges. That is too tight for a pill, and it has no setting. The row is KDE's own copy, and it
+        // restores the painter after each row. The name always starts at the same place, hence the shift.
+        QRect &row = const_cast<QStyleOption *>(option)->rect;
+        if (item->direction == Qt::RightToLeft) return row.adjust(4, 0, -2, 0);
+        row.adjust(-4, 0, -9, 0);
+        painter->translate(6, 0);
+    }
+
+    // File dialog: KDE makes the icons in its list of places as large as fits, up to 64px. This leaves no
+    // room for that, so they get the smallest size. A size that the user chose there is not affected.
+    QSize sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &size, const QWidget *widget) const override {
+        const QSize result = QProxyStyle::sizeFromContents(type, option, size, widget);
+        const auto *item = type == CT_ItemViewItem ? qstyleoption_cast<const QStyleOptionViewItem *>(option) : nullptr;
+        const bool measures = item && !item->widget && widget && widget->inherits("KFilePlacesView"); // real rows name their widget
+        return measures ? result + QSize(0, QWIDGETSIZE_MAX) : result;
+    }
+
+    int pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const override {
+        if (metric == PM_SmallIconSize && !option && !widget && places) return placeIcon; // the smallest size
+        if (metric == PM_ToolBarExtensionExtent && fileDialogOf(const_cast<QWidget *>(widget))) return moreButton;
+        return QProxyStyle::pixelMetric(metric, option, widget);
+    }
+
     void polish(QWidget *widget) override {
         QProxyStyle::polish(widget);
         if (widget->property("katerial").toBool()) return;
+        if (widget->inherits("KDEPrivate::KUrlNavigatorButtonBase")) { // draw themselves, with arrows
+            if (widget->inherits("KDEPrivate::KUrlNavigatorButton")) widget->installEventFilter(this); // see paintCrumb
+            return;
+        }
+        if (widget->inherits("KFilePlacesView")) places = widget; // see pixelMetric
+        if (isPathText(widget)) {
+            static_cast<QComboBox *>(widget)->setAccessibleName(QCoreApplication::translate("KFileWidget", "Location"));
+            widget->installEventFilter(this);
+        }
+        if (widget->inherits("KFileWidget")) {
+            widget->installEventFilter(this); // see arrangeFileDialog
+            return;
+        }
         const QString name = widget->objectName();
         const bool isCard = cardOf(widget) == widget;
 
@@ -125,6 +204,10 @@ public:
         }
         if (qobject_cast<QDialogButtonBox *>(widget)) {
             widget->installEventFilter(this); // see arrangeActions
+            return;
+        }
+        if (isQuestion(widget)) {
+            widget->installEventFilter(this); // it is still empty now, see eventFilter
             return;
         }
         if (widget->inherits("KMessageDialog")) {
@@ -207,6 +290,31 @@ public:
             if (event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest) arrangeActions(actions);
             return false;
         }
+        if (widget->inherits("KDEPrivate::KUrlNavigatorButton")) {
+            if (event->type() == QEvent::Paint) paintCrumb(widget); // KDE adds the text and the arrow
+            return false;
+        }
+        if (isPathText(widget)) { // the path became text or chips: only text is a field, which needs room for its label
+            if (event->type() == QEvent::Show || event->type() == QEvent::Hide) {
+                QWidget *bar = widget->parentWidget();
+                bar->setProperty("katerialText", event->type() == QEvent::Show);
+                bar->style()->unpolish(bar);
+                bar->style()->polish(bar);
+            }
+        }
+        if (isQuestion(widget)) {
+            if (event->type() == QEvent::Show && !widget->property("katerialMessage").toBool()) {
+                arrangeMessage(widget);
+                widget->setMinimumSize(0, 0); // KDE fixed its size for the old contents
+                widget->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+                widget->adjustSize();
+            }
+            return false;
+        }
+        if (widget->inherits("KFileWidget")) {
+            if (event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest) arrangeFileDialog(widget);
+            return false;
+        }
         if (widget->inherits("KWin::KWinTabBoxConfigForm")) {
             if (event->type() == QEvent::Show) // the hidden tab too, as it decides the width as well
                 for (QWidget *page : widget->parentWidget()->findChildren<QWidget *>(widget->objectName())) stackCards(page);
@@ -259,6 +367,7 @@ private:
     bool sheetScheduled = false;
     QList<std::pair<QWidget *, QPixmap>> before; // windows in the old colours
     QPointer<QWidget> settledPage; // the page on screen once a tab change is over
+    QPointer<QWidget> places; // the file dialog's list of places, while there is one
 
     // ── Set-up ───────────────────────────────────────────────────────────────
 
@@ -294,6 +403,76 @@ private:
         row->insertWidget(row->indexOf(cancel) + 1, apply);
         QWidget::setTabOrder(cancel, apply);
         if (QPushButton *ok = box->button(QDialogButtonBox::Ok)) QWidget::setTabOrder(apply, ok);
+    }
+
+    /// The combo box in the path bar, which holds the path while it is text.
+    static bool isPathText(const QWidget *widget) {
+        return qobject_cast<const QComboBox *>(widget) && widget->parentWidget() && widget->parentWidget()->inherits("KUrlNavigator");
+    }
+
+    /// The older kind of question box, which the file dialog asks with before it overwrites a file.
+    static bool isQuestion(const QWidget *widget) {
+        return qobject_cast<const QDialog *>(widget) && widget->objectName() == "warningYesNo" && fileDialogOf(widget->parentWidget());
+    }
+
+    /// The stylesheet rounds the space before a name in the tree on its own. This closes the gap between the two.
+    static void joinTreeRow(const QStyleOption *option, QPainter *painter, const QWidget *widget) {
+        const auto *tree = qobject_cast<const QTreeView *>(widget);
+        const bool selected = option->state.testFlag(State_Selected);
+        if (!tree || (!selected && !option->state.testFlag(State_MouseOver))) return;
+        const QRect name = tree->visualRect(tree->indexAt(option->rect.center()).siblingAtColumn(0)), space = option->rect;
+        const bool mirror = widget->layoutDirection() == Qt::RightToLeft;
+        if (mirror ? space.left() != name.right() + 1 : name.left() != space.right() + 1) return; // not that space
+        const int half = space.width() / 2;
+        painter->fillRect(mirror ? space.adjusted(-half, 0, -half, 0) : space.adjusted(half, 0, half, 0),
+                          (*theme())(selected ? "secondary_container" : "surface_container_high"));
+    }
+
+    static bool hasPath(const QWidget *widget) {
+        const QList<QWidget *> children = widget->findChildren<QWidget *>(Qt::FindDirectChildrenOnly);
+        return std::any_of(children.begin(), children.end(), [](const QWidget *child) { return child->inherits("KUrlNavigator"); });
+    }
+
+    /// Name and File type draw their own label on the outline, as the connection name in Wi-Fi does.
+    static void arrangeLabels(QFormLayout *form) {
+        for (int row = 0; row < form->rowCount(); ++row) {
+            const QLayoutItem *name = form->itemAt(row, QFormLayout::LabelRole), *item = form->itemAt(row, QFormLayout::FieldRole);
+            auto *label = name ? qobject_cast<QLabel *>(name->widget()) : nullptr;
+            auto *combo = item ? qobject_cast<QComboBox *>(item->widget()) : nullptr;
+            if (!label || !combo || label->isHidden()) continue;
+            combo->setAccessibleName(withoutColon(label->text()).remove('&'));
+            combo->setAttribute(Qt::WA_Hover);
+            label->hide();
+        }
+        form->setHorizontalSpacing(0);
+    }
+
+    /// Space around and between the parts of the file dialog, and Open or Save at the far right. KDE makes these layouts
+    /// again when an app adds its own choices to the dialog.
+    static void arrangeFileDialog(QWidget *dialog) {
+        const QMargins space(dialogSpace, dialogSpace, dialogSpace, dialogSpace);
+        if (dialog->layout() && dialog->layout()->contentsMargins() != space) dialog->layout()->setContentsMargins(space);
+        if (auto *splitter = dialog->findChild<QSplitter *>(QString(), Qt::FindDirectChildrenOnly)) splitter->setHandleWidth(dialogSpace);
+        const auto *toolbar = dialog->findChild<QWidget *>("KFileWidget::toolbar");
+        QLayout *column = toolbar ? toolbar->parentWidget()->layout() : nullptr;
+        for (int i = 0; column && i < column->count(); ++i) {
+            // From top to bottom: the toolbar, the path, the files, the name and type, and Open and Cancel.
+            const QWidget *part = column->itemAt(i)->widget();
+            const bool isPath = part && hasPath(part);
+            QLayout *inner = isPath ? part->layout() : column->itemAt(i)->layout();
+            const QMargins gaps(0, isPath ? dialogSpace : qobject_cast<QFormLayout *>(inner) ? groupSpace : 0, 0,
+                                isPath ? dialogSpace : i + 1 < column->count() ? groupSpace : 0);
+            if (inner && inner->contentsMargins() != gaps) inner->setContentsMargins(gaps); // the same edges for all
+            if (auto *form = qobject_cast<QFormLayout *>(inner)) arrangeLabels(form);
+            auto *row = qobject_cast<QHBoxLayout *>(column->itemAt(i)->layout());
+            if (!row || row->count() < 2) continue;
+            auto *confirm = qobject_cast<QPushButton *>(row->itemAt(row->count() - 2)->widget());
+            auto *last = qobject_cast<QPushButton *>(row->itemAt(row->count() - 1)->widget());
+            if (!confirm || !last || last->property("katerialConfirm").toBool()) continue;
+            confirm->setProperty("katerialConfirm", true);
+            row->removeWidget(confirm);
+            row->addWidget(confirm);
+        }
     }
 
     /// KDE's question and warning boxes as Material dialogs: a small icon and a headline above
@@ -423,7 +602,7 @@ private:
         }
         if (!inEditor) {
             const bool isTall = qobject_cast<QComboBox *>(label->buddy()) || qobject_cast<QAbstractSpinBox *>(label->buddy());
-            if (isTall && isSettingsPage(label)) label->setMinimumHeight(fieldHeight);
+            if (isTall && (isSettingsPage(label) || fileDialogOf(label))) label->setMinimumHeight(fieldHeight);
             return;
         }
         label->setText(withoutColon(label->text()));
@@ -687,11 +866,20 @@ private:
         }
     }
 
+    /// The one of our icon themes that is chosen on the Katerial Reskin page; see icons/draw_icons.cpp.
+    static QString iconTheme() {
+        const KConfig file("katerialreskinrc", KConfig::SimpleConfig);
+        const KConfigGroup settings = file.group("Icons");
+        if (!settings.readEntry("Files", true)) return "KaterialReskin";
+        const QString colours = settings.readEntry("FileColours", "theme");
+        return colours == "kde" ? "KaterialReskinKde" : colours == "single" ? "KaterialReskinSingle" : "KaterialReskinTheme";
+    }
+
     // Icons take the colour of the text beside them, so they stay readable on filled buttons.
     // Full-colour pictures from other themes keep theirs.
     static void drawIcon(QPainter &painter, const QRectF &rect, const QIcon &icon, const QColor &color) {
         QPixmap pixmap = icon.pixmap(rect.size().toSize(), painter.device()->devicePixelRatioF());
-        if (KIconLoader::global()->iconPath(icon.name(), KIconLoader::Small, true).contains("/KaterialReskin/")) {
+        if (KIconLoader::global()->iconPath(icon.name(), KIconLoader::Small, true).contains("/KaterialReskin")) {
             QPainter tint(&pixmap);
             tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
             tint.fillRect(pixmap.rect(), color);
@@ -756,8 +944,9 @@ private:
 
     // Toggles morph from a circle to a rounded square. Buttons with no known role keep Qt's look.
     static bool paintButton(QToolButton *button) {
-        if (!cardOf(button)) return false;
         const QString name = button->objectName();
+        if (qobject_cast<QToolBar *>(button->parentWidget()) && fileDialogOf(button)) return paintToolbarButton(button), true;
+        if (!cardOf(button)) return false;
         const bool isMute = name == "muteToggleButton", isLock = name == "lockToggleButton";
         const bool isDefault = name == "defaultToggleButton", isDevice = name == "deviceButton";
         if (!isMute && !isLock && !isDefault && !isDevice) return false;
@@ -791,6 +980,71 @@ private:
             drawSymbol(painter, rect, symbol, 20, content, on);
         }
         return true;
+    }
+
+    /// The button of the same group of choices (Icons, Details, Tree) next to this one on the left (-1) or right (1), if any.
+    static bool hasNeighbour(const QToolButton *button, int side) {
+        const QAction *action = button->defaultAction();
+        if (!action || !action->actionGroup()) return false;
+        const QPoint beside(side < 0 ? button->x() - 3 : button->geometry().right() + 3, button->geometry().center().y());
+        const auto *other = qobject_cast<QToolButton *>(button->parentWidget()->childAt(beside));
+        return other && other->defaultAction() && other->defaultAction()->actionGroup() == action->actionGroup();
+    }
+
+    // File dialog: icon buttons without a background, except the choice of view (Icons, Details, Tree).
+    // Those are a connected group, as in Material 3 Expressive: the chosen one is a full circle, the others
+    // are round at the outer ends and squarer between them, so the shapes change with the choice.
+    static void paintToolbarButton(QToolButton *button) {
+        Animator *animator = Animator::of(button);
+        const qreal on = animator->to("on", button->isChecked() ? 1 : 0, effects);
+        const int side = qMin(button->width(), button->height()); // wider with a large font, narrower at the end
+        QRectF rect(0, 0, side, side);
+        rect.moveCenter(QRectF(button->rect()).center());
+        const bool chip = button->defaultAction() && button->defaultAction()->actionGroup();
+        const qreal full = rect.height() / 2;
+        // Connected buttons: square-ish where they meet, and the chosen one morphs to a full circle.
+        const qreal left = (hasNeighbour(button, -1) ? innerRadius : full) * (1 - on) + full * on;
+        const qreal right = (hasNeighbour(button, 1) ? innerRadius : full) * (1 - on) + full * on;
+        const qreal radius = animator->to("radius", button->isDown() ? 8 : button->isChecked() ? 12 : full, spatial);
+        const bool mirror = button->isRightToLeft();
+        const QPainterPath shape = chip ? roundedRect(rect, mirror ? right : left, mirror ? left : right, mirror ? left : right, mirror ? right : left)
+                                        : roundedRect(rect, radius);
+        QColor content = mix((*theme())("on_surface_variant"), (*theme())("primary"), on);
+        QColor fill = (*theme())("secondary_container");
+        fill.setAlphaF(qBound(0.0, on * 0.5, 1.0));
+
+        QPainter painter(button);
+        painter.setRenderHint(QPainter::Antialiasing);
+        if (!button->isEnabled()) painter.setOpacity(0.38);
+        painter.fillPath(shape, fill);
+        animator->paintState(painter, shape, content, button->isEnabled() && button->underMouse());
+        if (button->hasFocus() && animator->keyboardFocus) drawFocus(painter, chip ? shape : roundedRect(rect.adjusted(1, 1, -1, -1), radius));
+        if (button->objectName() == "qt_toolbar_ext_button") return drawSymbol(painter, rect, "more_vert", 20, content); // Qt's own arrow is hard to see
+        drawIcon(painter, QRectF(rect.center() - QPointF(10, 10), QSizeF(20, 20)), button->icon(), content);
+    }
+
+    // File dialog: folders in the path are connected chips, and the open folder is filled. Rounder corners
+    // would be too tight for the name, because KDE leaves 5px beside it.
+    static void paintCrumb(QWidget *crumb) {
+        bool first = true, last = true;
+        for (const QWidget *other : crumb->parentWidget()->findChildren<QWidget *>(Qt::FindDirectChildrenOnly)) {
+            if (other == crumb || !other->isVisible() || !other->inherits("KDEPrivate::KUrlNavigatorButton")) continue;
+            ((other->x() < crumb->x()) != crumb->isRightToLeft() ? first : last) = false;
+        }
+        const QColor text = (*theme())(last ? "on_primary" : "on_secondary_container");
+        if (QPalette palette = crumb->palette(); palette.color(QPalette::Text) != text) { // KDE draws the name in it
+            palette.setColor(QPalette::Text, text);
+            crumb->setPalette(palette);
+        }
+        Animator *animator = Animator::of(crumb);
+        const QRectF rect = QRectF(crumb->rect()).adjusted(1, 4, -1, -4);
+        const qreal full = 12, start = first || last ? full : innerRadius, end = last ? full : innerRadius;
+        const bool mirror = crumb->isRightToLeft();
+        const QPainterPath shape = roundedRect(rect, mirror ? end : start, mirror ? start : end, mirror ? start : end, mirror ? end : start);
+        QPainter painter(crumb);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.fillPath(shape, (*theme())(last ? "primary" : "secondary_container"));
+        animator->paintState(painter, shape, text, crumb->underMouse());
     }
 
     // Material switch instead of a tick box.
@@ -829,6 +1083,7 @@ private:
         QPainter painter(combo);
         painter.setRenderHint(QPainter::Antialiasing);
         if (!combo->isEnabled()) painter.setOpacity(0.4);
+        if (combo->isEditable() && fileDialogOf(combo)) return paintUrlField(combo, painter);
         painter.fillPath(shape, (*theme())("surface_container_highest"));
         animator->paintState(painter, shape, (*theme())("on_surface"), combo->underMouse());
         if (combo->hasFocus() && animator->keyboardFocus) drawFocus(painter, roundedRect(rect.adjusted(1, 1, -1, -1), 12));
@@ -839,6 +1094,45 @@ private:
         painter.translate(combo->isRightToLeft() ? 22 : rect.right() - 22, rect.center().y());
         painter.rotate(turn);
         drawSymbol(painter, QRectF(-12, -12, 24, 24), "keyboard_arrow_down", 20, (*theme())("on_surface_variant"));
+    }
+
+    // File dialog: the path as text, the name and the file type are outlined fields with a label.
+    static void paintUrlField(QComboBox *combo, QPainter &painter) {
+        const bool isPath = combo->parentWidget()->inherits("KUrlNavigator");
+        const qreal focus = Animator::of(combo)->to("focus", combo->hasFocus() ? 1 : 0, effects);
+        const qreal width = 1 + focus;
+        const QRectF rect = QRectF(combo->rect()).adjusted(width / 2, width / 2, -width / 2, -width / 2);
+        Q_UNUSED(isPath) Q_UNUSED(rect) Q_UNUSED(width)
+        paintLabelledField(combo, painter, focus); // the path too, when it is a text field
+    }
+
+    // As paintField: the label rests in a gap in the outline, and drops inside while the field is empty.
+    static void paintLabelledField(QComboBox *combo, QPainter &painter, qreal focus) {
+        const bool focused = combo->hasFocus() || (combo->lineEdit() && combo->lineEdit()->hasFocus());
+        const qreal raised = Animator::of(combo)->to("raised", focused || !combo->currentText().isEmpty() ? 1 : 0, effects);
+        const qreal radius = Animator::of(combo)->to("radius", focused ? fieldFocusRadius : fieldRadius, spatial);
+        const qreal width = 1 + focus;
+        const QString label = combo->accessibleName();
+        QFont font = combo->font();
+        font.setPixelSize(fieldLabelSize);
+        const qreal gap = (QFontMetricsF(font).horizontalAdvance(label) + 2 * fieldLabelGap) * raised;
+        const QRectF box = QRectF(combo->rect()).adjusted(0, fieldTop, 0, 0);
+        painter.save();
+        painter.setClipRegion(QRegion(combo->rect()) - mirrored(combo, QRectF(fieldTextStart - fieldLabelGap, 0, qRound(gap), 2 * fieldTop)).toRect());
+        const QColor outline = (*theme())(combo->underMouse() ? "on_surface" : "outline");
+        painter.strokePath(roundedRect(box.adjusted(width / 2, width / 2, -width / 2, -width / 2), radius), QPen(mix(outline, (*theme())("primary"), focus), width));
+        painter.restore();
+        font.setPixelSize(qRound(fieldTextSize + (fieldLabelSize - fieldTextSize) * raised));
+        painter.setFont(font);
+        painter.setPen(mix((*theme())("on_surface_variant"), (*theme())("primary"), focus));
+        const qreal middle = box.center().y() + (fieldTop - box.center().y()) * raised;
+        if (raised > 0 || combo->currentText().isEmpty())
+            painter.drawText(mirrored(combo, QRectF(fieldTextStart, middle - 12, box.width(), 24)),
+                             (combo->isLeftToRight() ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignAbsolute | Qt::AlignVCenter, label); // names of files stay left to right in Arabic too
+        const QIcon icon = combo->itemIcon(combo->currentIndex()); // the path has the icon of its folder
+        const QSizeF size(combo->iconSize());
+        if (!icon.isNull()) drawIcon(painter, mirrored(combo, QRectF(QPointF(fieldTextStart - 2, box.center().y() - size.height() / 2), size)), icon, (*theme())("on_surface_variant"));
+        drawSymbol(painter, mirrored(combo, QRectF(combo->width() - 34, fieldTop, 24, box.height())), "keyboard_arrow_down", 20, (*theme())("on_surface_variant"));
     }
 
     static void paintPopup(QWidget *popup) {

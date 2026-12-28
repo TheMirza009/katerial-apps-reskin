@@ -33,15 +33,19 @@ target_link_libraries(check PRIVATE Qt6::Widgets Qt6::Quick)
 
 add_subdirectory(../settings "${CMAKE_BINARY_DIR}/settings")
 
-# The icon theme, drawn from the symbol font
+# The icon themes, drawn from the symbol font
 set(icons "${CMAKE_CURRENT_SOURCE_DIR}/../icons")
-set(theme "${CMAKE_BINARY_DIR}/share/icons/KaterialReskin")
+set(themes "${CMAKE_BINARY_DIR}/share/icons")
+set(theme "${themes}/KaterialReskin")
 add_executable(draw_icons "${icons}/draw_icons.cpp")
 target_link_libraries(draw_icons PRIVATE Qt6::Gui)
 add_custom_command(OUTPUT "${theme}/index.theme"
-    COMMAND ${CMAKE_COMMAND} -E env QT_QPA_PLATFORM=offscreen $<TARGET_FILE:draw_icons> "${icons}/icons.txt" "${theme}" "${icons}/../fonts/KaterialSymbols.ttf"
+    COMMAND ${CMAKE_COMMAND} -E env QT_QPA_PLATFORM=offscreen $<TARGET_FILE:draw_icons> "${icons}" "${themes}" "${icons}/../fonts/KaterialSymbols.ttf"
+    COMMAND ${CMAKE_COMMAND} -E copy "${icons}/files.theme" "${theme}Theme/index.theme"
+    COMMAND ${CMAKE_COMMAND} -E copy "${icons}/files.theme" "${theme}Kde/index.theme"
+    COMMAND ${CMAKE_COMMAND} -E copy "${icons}/files.theme" "${theme}Single/index.theme"
     COMMAND ${CMAKE_COMMAND} -E copy "${icons}/index.theme" "${theme}/index.theme"
-    DEPENDS draw_icons "${icons}/icons.txt" "${icons}/index.theme"
+    DEPENDS draw_icons "${icons}/icons.txt" "${icons}/files.txt" "${icons}/index.theme" "${icons}/files.theme"
     VERBATIM) # for paths with quotes in them
 add_custom_target(icons ALL DEPENDS "${theme}/index.theme")
 

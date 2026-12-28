@@ -124,8 +124,9 @@ fi
 # Icons without a Material symbol, such as those of apps, come from the user's own icon theme.
 theme="$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null || true)"
 inherits="Inherits=breeze,${theme:+$theme,}hicolor"
-index="$build/share/icons/KaterialReskin/index.theme"
-grep -qxF "$inherits" "$index" || sed -i "s/^Inherits=.*/$inherits/" "$index" || true
+for index in "$build"/share/icons/*/index.theme; do
+    grep -qxF "$inherits" "$index" || sed -i "s/^Inherits=.*/$inherits/" "$index" || true
+done
 
 # Without wallpaper colours from the shell, Matugen makes them here, if it is installed.
 if [[ ! -f "${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/user/generated/colors.json" ]] && command -v matugen >/dev/null \

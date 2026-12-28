@@ -335,3 +335,45 @@ battery-profile-balanced = balance
 battery-profile-performance = speed
 battery-profile-powersave = eco
 multimedia-volume-control = volume_up
+
+# FILE DIALOG
+folder-documents = description
+folder-music = music_note
+folder-pictures = image
+folder-videos = movie
+folder-network = lan
+folder-open-recent = folder_open
+view-calendar-day = today
+open-for-editing = edit
+drive-removable-media drive-removable-media-usb drive-removable-media-usb-pendrive = usb
+drive-optical media-optical media-optical-audio media-optical-data media-optical-video = album
+media-flash media-flash-sd-mmc media-flash-memory-stick media-flash-smart-media = sd_card
+media-floppy = save
+emblem-unmounted = *do_not_disturb_on
+emblem-encrypted-locked = *lock
+emblem-encrypted-unlocked = *lock_open
+
+# FILE TYPES: KDE icons whose shortened name is a file type, so they would get the icon of that file. See files.txt.
+audio-on audio-ready audio-volume-high-warning audio-volume-high-danger = volume_up
+audio-off = volume_off
+audio-radio = radio
+audio-card-bluetooth audio-speakers-bluetooth = speaker
+audio-headphones-bluetooth = headphones
+audio-headset-bluetooth = headset_mic
+image-crop image-resize = crop
+image-flip-horizontal image-flip-vertical = flip
+image-rotate image-rotate-right = rotate_right
+image-rotate-left = rotate_left
+image-invert = invert_colors
+image-red-eye = visibility
+image-navigator = explore
+image-loading = progress_activity
+image-missing = broken_image
+text-wrap text-flow-into-frame text-unflow text-put-on-path text-remove-from-path = wrap_text
+text-field text-field-framed text-field-frameless text-convert-to-regular text-unkern = text_fields
+text-frame-link = link
+text-frame-unlink = link_off
+video-off = videocam_off
+video-card-inactive = memory
+video-television = tv
+video-display-brightness = brightness_medium

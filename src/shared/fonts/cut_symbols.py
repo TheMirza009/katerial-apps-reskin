@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Makes KaterialSymbols.ttf: only the Material Symbols this skin uses, at normal weight. It has its
 own name, so an installed Material Symbols font of another version never gets in the way.
-Run it after adding a symbol to icons.txt or katerial.cpp. Needs fontTools.
+Run it after adding a symbol to icons.txt, files.txt or katerial.cpp. Needs fontTools.
     cut_symbols.py <the full MaterialSymbolsRounded font>"""
 import re, sys
 from pathlib import Path
@@ -11,8 +11,8 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 fonts = Path(__file__).parent
-icons = [line.split("=")[1].strip(" *") for line in (fonts / "../icons/icons.txt").read_text().splitlines()
-         if "=" in line and not line.startswith("#")]
+icons = [symbol for name in ("icons.txt", "files.txt") for line in (fonts / "../icons" / name).read_text().splitlines()
+         if "=" in line and not line.startswith("#") for symbol in line.split("=")[1].split()[0].strip("*").split("/")]
 drawn = re.findall(r'"([a-z0-9_]+)"', (fonts / "../style/katerial.cpp").read_text())  # other words are not symbols, so they match nothing
 
 font = TTFont(sys.argv[1])

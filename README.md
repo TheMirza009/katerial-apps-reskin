@@ -2,7 +2,7 @@
 
 A Material 3 Expressive look for the KDE and Qt apps you already have, in the colours of your wallpaper.
 
-**Version 0.6.2** · **6 of 15 apps done**
+**Version 0.7.1** · **7 of 16 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -60,6 +60,9 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 13 | Haruna | Planned | | `haruna` |
 | 14 | Konsole | Planned | | `konsole` |
 | 15 | Firewall | Later, needs a GTK theme | | `firewall-config` |
+| 16 | File Dialog | Done, not a default | `src/skins/file-dialog/run.sh` | `kdialog`; only opens with its script |
+
+The **File Dialog** is KDE's open and save window (the one browsers and other apps show through the desktop). It is not a default yet and has no entry in Settings: try it with `src/skins/file-dialog/run.sh` or `src/skins/file-dialog/run.sh --getsavefilename ~/test.txt`.
 
 **Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout: Dolphin, Discover, Ark, Info Center, Spectacle, Konsole, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings).
 
@@ -105,6 +108,7 @@ After installing, System Settings has a Katerial Reskin page under Colours & The
 ![The Katerial Reskin page](screenshots/system-settings/katerial-reskin.png)
 
 - **Colours:** light, dark or the same as your system, and made from your wallpaper or from a main colour you pick. Open apps change right away.
+- **File icons:** Material icons for files and folders in the skinned apps, or the ones of your own icon theme. Their colours come from the theme, are KDE's own for each file type, or are one colour. Apps change the next time you open them.
 - **Default apps:** choose which apps open with the skin from your normal menu entries, buttons and shortcuts. Turn the switch off to get all normal apps back. System Settings then has KDE's own look, and keeps only this page.
 - **Other KDE apps:** switch on the basic look, for all of them or only for some.
 
@@ -135,7 +139,7 @@ All known problems are in the [bug tracker](BUG%20TRACKER.md).
 | `src/shared/basic.txt` | The apps that can get the basic look |
 | `src/shared/controls/Katerial/` | The same look for Qt Quick (QML) pages |
 | `src/shared/kirigami/` | Restyled parts of KDE's Kirigami, such as cards |
-| `src/shared/icons/` | KDE icon names mapped to Material Symbols |
+| `src/shared/icons/` | KDE icon names mapped to Material Symbols, and file types with their colours |
 | `src/shared/settings/` | The Katerial Reskin page in System Settings |
 | `src/shared/palettes/` | The built-in colours, and the script that makes colours from the wallpaper |
 | `src/shared/fonts/` | The included fonts and their licences |

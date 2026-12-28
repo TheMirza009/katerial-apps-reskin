@@ -91,6 +91,46 @@ KCM.SimpleKCM {
             }
         }
 
+        // ── File icons ───────────────────────────────────────────────────────
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "File icons"
+        }
+        QQC2.Switch {
+            Kirigami.FormData.label: "Material icons:"
+            text: "Use them for files and folders"
+            checked: settings.files
+            onToggled: settings.files = checked
+        }
+        QQC2.Label {
+            Layout.maximumWidth: 360
+            text: "Only in apps that open with the skin. An app changes the next time you open it."
+            font: Kirigami.Theme.smallFont
+            wrapMode: Text.Wrap
+        }
+        QQC2.RadioButton {
+            Kirigami.FormData.label: "Their colours:"
+            text: "From the theme"
+            QQC2.ButtonGroup.group: fileColours
+            enabled: settings.files
+            checked: settings.fileColours === "theme"
+            onToggled: settings.fileColours = "theme"
+        }
+        QQC2.RadioButton {
+            text: "KDE's own"
+            QQC2.ButtonGroup.group: fileColours
+            enabled: settings.files
+            checked: settings.fileColours === "kde"
+            onToggled: settings.fileColours = "kde"
+        }
+        QQC2.RadioButton {
+            text: "One colour"
+            QQC2.ButtonGroup.group: fileColours
+            enabled: settings.files
+            checked: settings.fileColours === "single"
+            onToggled: settings.fileColours = "single"
+        }
+
         // ── Default apps ─────────────────────────────────────────────────────
         Item {
             Kirigami.FormData.isSection: true
@@ -154,6 +194,7 @@ KCM.SimpleKCM {
 
     QQC2.ButtonGroup { id: modes }
     QQC2.ButtonGroup { id: sources }
+    QQC2.ButtonGroup { id: fileColours }
 
     ColorDialog {
         id: picker

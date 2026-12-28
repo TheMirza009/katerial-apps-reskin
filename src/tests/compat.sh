@@ -11,7 +11,7 @@ set -uo pipefail
 tests="$(cd "$(dirname "$0")" && pwd)"
 source_folder="$(dirname "$tests")"
 pictures="${PICTURES:-$source_folder/build/pictures}"
-all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor"
+all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor file-dialog"
 at_once="${AT_ONCE:-5}" # apps open at the same time
 
 # ── Cases ────────────────────────────────────────────────────────────────────
@@ -86,6 +86,12 @@ about[large-fonts]="A font size of 16"
 case_large-fonts() { printf '[General]\nfont=Noto Sans,16,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nmenuFont=Noto Sans,16,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nsmallestReadableFont=Noto Sans,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n' >"$home/.config/kdeglobals"; no_matugen; }
 about[other-icons]="Papirus as the icon theme"
 case_other-icons() { printf '[Icons]\nTheme=Papirus-Dark\n' >"$home/.config/kdeglobals"; no_matugen; }
+about[kde-file-colours]="Material file icons in KDE's colours"
+case_kde-file-colours() { use_settings '[Icons]\nFileColours=kde\n'; no_matugen; }
+about[single-file-colour]="Material file icons in one colour"
+case_single-file-colour() { use_settings '[Icons]\nFileColours=single\n'; no_matugen; }
+about[no-file-icons]="Material file icons are turned off"
+case_no-file-icons() { use_settings '[Icons]\nFiles=false\n'; no_matugen; }
 # USER SETTINGS
 about[no-animations]="Animations are turned off"
 case_no-animations() { printf '[KDE]\nAnimationDurationFactor=0\n' >"$home/.config/kdeglobals"; no_matugen; }
@@ -122,7 +128,7 @@ installed() { # <--yes or --no>
     chmod +x "$wrapper"
 }
 about[default-apps]="Installed, and the normal commands open the skins"
-case_default-apps() { no_matugen; installed --yes; }
+case_default-apps() { apps="${all_apps% file-dialog}"; no_matugen; installed --yes; }
 about[page-only]="Installed with the skins off: System Settings is normal, dark, with our page and wallpaper colours"
 case_page-only() { apps=system-settings; case_wallpaper; use_scheme BreezeDark; installed --no kcm_katerialreskin; }
 # BASIC LOOK
@@ -187,7 +193,7 @@ case_crash() {
 }
 
 groups_colours="shell-colours broken-colours missing-colours wallpaper no-wallpaper light dark switch main-colour other-mode"
-groups_fonts="large-fonts other-icons"
+groups_fonts="large-fonts other-icons kde-file-colours single-file-colour no-file-icons"
 groups_settings="no-animations kvantum qt6ct no-platform-theme gnome gnome-switch plasma no-kde-theme"
 groups_folders="odd-path read-only-project no-cache full-disk"
 groups_installed="default-apps page-only"

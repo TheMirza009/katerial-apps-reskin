@@ -79,3 +79,44 @@ QScrollBar::handle { background: @outline_variant@; border-radius: 4px; min-heig
 QScrollBar::handle:hover { background: @outline@; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+/* FILE DIALOG: KDE's open and save dialog, also when another skinned app opens it. Buttons, fields
+   and the chosen place are painted by style/katerial.cpp. */
+
+/* NO DIVIDER LINES: space separates */
+KFileWidget QFrame[frameShape="4"], KFileWidget QFrame[frameShape="5"] { border: none; background: transparent; color: transparent; }
+KFileWidget QSplitter::handle { background: transparent; image: none; }
+
+/* TOOLBAR */
+/* NAME AND FILE TYPE: the label is painted by katerial.cpp in the 8px above the box */
+KFileWidget QComboBox { padding: 17px 38px 9px 16px; }
+
+KFileWidget QToolBar { background: transparent; border: none; padding: 0; spacing: 2px; }
+KFileWidget QToolBar::separator { background: transparent; width: 12px; }
+KFileWidget QToolBar QToolButton { background: transparent; padding: 0; min-width: 40px; max-width: 40px; min-height: 40px; max-height: 40px; }
+KFileWidget QToolBar #qt_toolbar_ext_button { min-width: 24px; max-width: 24px; }
+KFileWidget QToolBar QSlider { min-width: 110px; max-width: 110px; margin: 0 6px; }
+
+/* PATH BAR: KDE fixes its height before this sheet is loaded */
+KUrlNavigator { background: @surface_container@; border: none; border-radius: 20px; min-height: 40px; max-height: 40px; }
+KUrlNavigator QPushButton { background: @surface_container_highest@; border-radius: 16px; padding: 4px 6px; min-height: 32px; max-height: 32px; }
+KUrlNavigator KDEPrivate--KUrlNavigatorButton { background: transparent; }
+KUrlNavigator[katerialText="true"] { background: transparent; min-height: 48px; max-height: 48px; }
+
+/* LISTS */
+KFilePlacesView::item { min-height: 36px; }
+KDirOperator QTreeView, KDirOperator QListView { background: @surface_container_lowest@; alternate-background-color: @surface_container_lowest@; }
+KFileWidget QTreeView::item { border-radius: 0; padding: 0 4px; }
+KFileWidget QTreeView::item:first { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+KFileWidget QTreeView::item:last { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+/* TILES: no fill at rest, so only hover and choice show; the chosen one has an outline, because folder icons are already in the main colour */
+KDirOperatorIconView::item { background: transparent; border: 2px solid transparent; border-radius: 16px; margin: 0 2px; }
+KDirOperatorIconView::item:hover { background: @surface_container_high@; border-color: @surface_container_high@; }
+KDirOperatorIconView::item:selected { background: @secondary_container@; border-color: @primary@; }
+
+/* SMALL DIALOGS: the question before overwriting is as KMessageDialog in shared/theme.qss.in */
+QDialog#warningYesNo, QDialog#NewFileDialog { background: @surface_container_high@; }
+QDialog#warningYesNo QLabel { color: @on_surface_variant@; }
+QDialog#warningYesNo #katerialHeadline { color: @on_surface@; font-size: 24px; }
+QDialog#NewFileDialog QLineEdit { background: transparent; border: 1px solid @outline@; border-radius: 16px; padding: 8px 13px; }
+QDialog#NewFileDialog QLineEdit:focus { border: 2px solid @primary@; padding: 7px 12px; }

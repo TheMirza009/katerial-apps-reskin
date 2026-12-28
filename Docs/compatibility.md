@@ -42,6 +42,7 @@ All of these were tried on the Arch computer, in an invisible window with a thro
 | Fonts and icons | Google Sans Flex and Material Symbols not installed | Works, both are included |
 | | Font size 16 (`large-fonts`) | Works with limits: the closing bracket after the frequency is cut off in the Wi-Fi details |
 | | Another icon theme, or none set (`other-icons`, `normal`) | Works |
+| | Material file icons in KDE's colours, in one colour, or turned off (`kde-file-colours`, `single-file-colour`, `no-file-icons`) | Works |
 | Settings | New home folder without `kdeglobals` (`normal`) | Works |
 | | Animations turned off (`no-animations`) | Works |
 | | `QT_STYLE_OVERRIDE=kvantum`, `QT_QPA_PLATFORMTHEME=qt6ct` (`kvantum`, `qt6ct`) | Works. Only the variables were set; Kvantum and qt6ct were not installed |

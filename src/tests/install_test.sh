@@ -12,7 +12,8 @@ rm -rf "$pictures"
 mkdir -p "$pictures"
 unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME QT_STYLE_OVERRIDE
 
-switch="choose Open these apps with the skin"
+down="wheel 760 500 -500;wait 800" # to the default apps
+switch="$down;choose Open these apps with the skin"
 apply="choose Apply;wait 1500"
 basic="wheel 760 500 -6000;wait 800;choose Give these apps the same colours and shapes" # further down the page
 
@@ -70,9 +71,12 @@ everyday() {
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1
     check "an update keeps the choice" [ "$(chosen)" = "bluetooth,system-monitor,users,volume-control,wifi-ethernet" ]
 
-    open_page normal-all "choose System Settings;$apply"
+    open_page normal-all "$down;choose System Settings;$apply"
     check "page, normal style: System Settings switched on" opens systemsettings.desktop system-settings/run.sh
-    open_page skin-again "wait 100"
+    open_page file-colours "choose KDE's own;$apply"
+    check "page, skinned: KDE's colours for file icons" grep -qxF FileColours=kde "$HOME/.config/katerialreskinrc"
+    open_page skin-again "choose Use them for files and folders;$apply"
+    check "page, skinned: file icons switched off" grep -qxF Files=false "$HOME/.config/katerialreskinrc"
     "$tests/drive.sh" "wait 4000;quit" kcmshell6 kcm_users >"$HOME/users.log" 2>&1
     check "closed apps leave no files behind" [ -z "$(ls "$XDG_RUNTIME_DIR" | grep katerial)" ]
     check "the user's own menu entry is kept" [ "$(cat "$entries/pavucontrol-qt.desktop")" = "[Desktop Entry]" ]
