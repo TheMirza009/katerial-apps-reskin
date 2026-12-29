@@ -1,6 +1,6 @@
 # Plan: Material 3 skin for KDE's file dialog
 
-Status: **implemented in the project, waiting for the user to check it. Not a default.** Written 2026-12-28 for Plasma 6.8.3, KDE Frameworks 6.32 and Qt 6.12.
+Status: **done. Since 0.8.2 (2026-12-29) the installer and the settings page offer it, as the user asked.** What this plan says about not making it a default is history. Written 2026-12-28 for Plasma 6.8.3, KDE Frameworks 6.32 and Qt 6.12.
 
 The code is already written and was tried on a copy of the project. It is in [file-dialog.patch](file-dialog.patch). Your job is to apply it, make the symbol font, test it, and update the docs. Do not redesign it.
 
@@ -213,7 +213,7 @@ Not tested: the rest of step 4, `install_test.sh`, the other cases of `compat.sh
 
 ## Later: making it the default
 
-**Only when the user says so.** Not part of this work; written down so that nobody has to find it out again.
+**Done on 2026-12-29**, with a D-Bus service file in the home folder (`service.sh`, `menu.sh`) and not with the systemd drop-in below. After an update of Qt or KDE the normal portal starts while the skin is built. The other dialogs of the portal, such as the app chooser and screen sharing, have not been looked at.
 
 - For apps that use the portal: a systemd user drop-in for `plasma-xdg-desktop-portal-kde.service` that starts `launch.sh` with the file dialog's folder and the portal's program. This already worked on a private bus. The user's `hyprland-portals.conf` already sends file dialogs to KDE.
 - To try it for a while first: `launch.sh <folder> /usr/lib/xdg-desktop-portal-kde --replace`. Restarting the service undoes it. It affects every running app, so ask first.

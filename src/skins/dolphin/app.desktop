@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Dolphin
+Icon=org.kde.dolphin
+Exec=dolphin
+Categories=Qt;KDE;System;FileTools;FileManager;

@@ -5,6 +5,7 @@
 #   launch.sh --build        only builds the skin, if that is needed
 # The app folder may hold a theme.qss.in with extra rules for that app. An app that shows
 # another one inside it can load that one's rules too, by setting KATERIAL_ALSO to its folder.
+# With KATERIAL_NO_WAIT the normal app opens while the skin has to be built.
 # Whatever goes wrong with the skin, the normal app opens instead, or its normal.sh if the folder has one.
 set -eo pipefail
 shared="$(cd "$(dirname "$0")" && pwd)"
@@ -108,15 +109,20 @@ skin() {
     export QML_IMPORT_PATH="$shared/controls:$1/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
     export QT_QUICK_CONTROLS_STYLE=Katerial
     export KDE_KIRIGAMI_FORMS_STYLE=cards
-    # KDE SETTINGS that go with the skin
-    export XDG_CONFIG_DIRS="$shared/config:${XDG_CONFIG_DIRS:-/etc/xdg}"
+    # KDE SETTINGS that go with the skin. These two folders are still there in a window that a skinned app opens.
+    [[ "${XDG_CONFIG_DIRS:-}" == "$shared/config:"* ]] || export XDG_CONFIG_DIRS="$shared/config:${XDG_CONFIG_DIRS:-/etc/xdg}"
     # ICONS
-    export XDG_DATA_DIRS="$1/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    [[ "${XDG_DATA_DIRS:-}" == "$1/share:"* ]] || export XDG_DATA_DIRS="$1/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 }
 
 palettes="$shared/palettes"
 versions="$(versions)"
 if ! is_built; then
+    if [[ -n "${KATERIAL_NO_WAIT:-}" && -z "$quiet" ]]; then # build it for the next time
+        "$shared/launch.sh" --build </dev/null >/dev/null 2>&1 &
+        trap - EXIT
+        exec "${normal[@]}"
+    fi
     mkdir -p "$cache" 2>/dev/null && [[ -w "$cache" ]] || open_normal "The skin cannot write to $cache."
     exec 9>"$cache/lock"
     flock 9 # another app may be building it

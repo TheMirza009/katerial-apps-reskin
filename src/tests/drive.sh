@@ -6,6 +6,7 @@
 #   KATERIAL_TEST_CONFIG   a prepared settings folder, used instead of a copy of kdeglobals
 #   KATERIAL_TEST_SANDBOX  more bwrap options, to hide files or make folders read-only
 #   KATERIAL_TEST_PLATFORM wayland or xcb
+#   KATERIAL_TEST_BUS      another config file for the private D-Bus
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 build="$here/../build/driver"
@@ -36,4 +37,4 @@ if [[ -e /dev/rfkill ]]; then sandbox+=(--dev-bind /dev/null /dev/rfkill); fi # 
 eval "sandbox+=(${KATERIAL_TEST_SANDBOX:-})"
 # A session bus of its own, without KDE's services: else opened pages count as the user's "Most used pages".
 "${sandbox[@]}" "${fake[@]}" timeout -k 5 "${KATERIAL_TEST_TIMEOUT:-55}" \
-    dbus-run-session --config-file="$here/session.conf" -- cage -- env QT_QPA_PLATFORM="${KATERIAL_TEST_PLATFORM:-wayland}" "$@" 2>&1 | grep -v '^00:\|^(EE)' || true
+    dbus-run-session --config-file="${KATERIAL_TEST_BUS:-$here/session.conf}" -- cage -- env QT_QPA_PLATFORM="${KATERIAL_TEST_PLATFORM:-wayland}" "$@" 2>&1 | grep -v '^00:\|^(EE)' || true

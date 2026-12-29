@@ -121,14 +121,14 @@ case_full-disk() { want=normal; new_cache; mkdir "$cache"; sandbox+=" --size 200
 # INSTALLED
 installed() { # <--yes or --no>
     cache="$home/.cache"
-    "$source_folder/../install.sh" "$1" >"$folder/install.log" 2>&1
+    DBUS_SESSION_BUS_ADDRESS="unix:path=$home/none" "$source_folder/../install.sh" "$1" >"$folder/install.log" 2>&1
     export PATH="$home/.local/bin:$PATH"
     wrapper="$home/normal" # opens the normal command instead of run.sh
     printf '#!/usr/bin/env bash\nexec $(sed -n "s/^Exec=//p" "$(dirname "$1")/app.desktop") %s\n' "${2:-}" >"$wrapper"
     chmod +x "$wrapper"
 }
 about[default-apps]="Installed, and the normal commands open the skins"
-case_default-apps() { apps="${all_apps% dolphin file-dialog}"; no_matugen; installed --yes; }
+case_default-apps() { apps="${all_apps% file-dialog}"; no_matugen; installed --yes; }
 about[page-only]="Installed with the skins off: System Settings is normal, dark, with our page and wallpaper colours"
 case_page-only() { apps=system-settings; case_wallpaper; use_scheme BreezeDark; installed --no kcm_katerialreskin; }
 # BASIC LOOK
@@ -145,7 +145,7 @@ about[basic-light]="The basic look in light colours"
 case_basic-light() { case_basic; use_settings '[Colours]\nMode=light\n'; }
 about[basic-crash]="The basic look crashes while the app starts"
 case_basic-crash() {
-    want=normal; new_cache; copy_project broken; case_basic; apps="dolphin"
+    want=normal; new_cache; copy_project broken; case_basic; apps="ark"
     sed -i 's|^        watchStart(this);|&\n        qFatal("a test");|' "$project/shared/style/basic.h"
 }
 # DISPLAY

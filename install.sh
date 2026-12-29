@@ -22,8 +22,7 @@ esac
 if [[ ! -d "$target" ]]; then
     apps="" names=""
     for file in "$here"/src/skins/*/app.desktop; do
-        command="$(sed -n 's/^Exec=//p' "$file")"
-        [[ -n "$(real_command "${command%% *}")" ]] || continue # not installed
+        is_installed "$file" || continue
         apps+="${apps:+,}$(basename "$(dirname "$file")")"
         names+="${names:+, }$(sed -n 's/^Name=//p' "$file")"
     done
@@ -33,6 +32,12 @@ if [[ ! -d "$target" ]]; then
     fi
     [[ ! "$answer" =~ ^[Nn] ]] || apps=""
     kwriteconfig6 --file katerialreskinrc --group Default --key Apps "$apps"
+elif [[ -n "$(chosen Basic)" ]]; then
+    basic="" # without the apps that have a skin of their own now
+    for command in $(chosen Basic); do
+        ! grep -q "^$command " "$here/src/shared/basic.txt" || basic+="${basic:+,}$command"
+    done
+    kwriteconfig6 --file katerialreskinrc --group Default --key Basic "$basic"
 fi
 
 # ── Install ──────────────────────────────────────────────────────────────────

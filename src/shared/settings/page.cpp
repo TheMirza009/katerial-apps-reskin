@@ -43,8 +43,10 @@ public:
         for (const QString &id : skins.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
             const KConfig file(skins.filePath(id + "/app.desktop"), KConfig::SimpleConfig);
             const KConfigGroup entry = file.group("Desktop Entry");
-            const QString command = entry.readEntry("Exec").section(' ', 0, 0);
-            if (command.isEmpty() || QStandardPaths::findExecutable(command).isEmpty()) continue;
+            const QString command = entry.readEntry("Exec").section(' ', 0, 0), service = entry.readEntry("X-Katerial-DBus");
+            const bool isInstalled = command.isEmpty() ? !service.isEmpty() && !QStandardPaths::locate(QStandardPaths::GenericDataLocation, "dbus-1/services/" + service + ".service").isEmpty()
+                                                       : !QStandardPaths::findExecutable(command).isEmpty();
+            if (!isInstalled) continue;
             found.append(QVariantMap { { "id", id }, { "name", entry.readEntry("Name") }, { "icon", entry.readEntry("Icon") } });
         }
         return found;

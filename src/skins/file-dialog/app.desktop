@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=File Dialog
+Icon=document-open
+X-Katerial-DBus=org.freedesktop.impl.portal.desktop.kde
+Categories=Qt;KDE;System;

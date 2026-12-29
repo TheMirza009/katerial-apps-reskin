@@ -12,7 +12,8 @@
 1. Copy `src/skins/bluetooth/run.sh` and `app.desktop` to a new folder in `src/skins/`. Change the command in both, and the name and icon in `app.desktop`: the installer and the Katerial Reskin page use them.
 2. Add a `theme.qss.in` there only if the app needs its own rules.
 3. Take the app out of `src/shared/basic.txt`, if it is there.
-   A skin without an `app.desktop` (like the file dialog and Dolphin) is not offered anywhere and only opens with its `run.sh`.
+   A skin without an `app.desktop` is not offered anywhere and only opens with its `run.sh`.
+   `X-Katerial-DBus=<name>` in it makes the skin also answer that D-Bus service while it is switched on, with its `service.sh`. The file dialog has only this and no `Exec`.
    Two variables that a `run.sh` can set: `KATERIAL_VIEW` names the colour behind lists when they are not the window's colour (they get no stripes then), and `KATERIAL_OPENS_APPS=yes` is for an app that opens other apps, which must not get the skin.
 4. Update the app's row, the count and the version in [README.md](README.md).
 

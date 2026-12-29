@@ -21,3 +21,24 @@ say() {
 
 # Whether an exit status is that of a crash: a signal, or KDE's crash handler.
 crashed() { [[ " 132 133 134 135 136 139 253 255 " == *" $1 "* ]]; }
+
+# Prints how the system starts a D-Bus service, without our own file for it in the home folder.
+service_command() {
+    local folders folder file
+    IFS=: read -ra folders <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    for folder in "${folders[@]}"; do
+        for file in "$folder"/dbus-1/services/*.service; do
+            grep -qxF "Name=$1" "$file" 2>/dev/null || continue
+            sed -n 's/^Exec=//p' "$file"
+            return
+        done
+    done
+}
+
+# Whether the app of an app.desktop is installed. One without a command is only a service.
+is_installed() {
+    local command
+    command="$(sed -n 's/^Exec=//p' "$1")"
+    if [[ -n "$command" ]]; then [[ -n "$(real_command "${command%% *}")" ]]
+    else [[ -n "$(service_command "$(sed -n 's/^X-Katerial-DBus=//p' "$1")")" ]]; fi
+}

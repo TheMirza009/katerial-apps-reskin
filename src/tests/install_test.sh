@@ -7,13 +7,13 @@ tests="$(cd "$(dirname "$0")" && pwd)"
 project="$(cd "$tests/../.." && pwd)"
 pictures="$tests/../build/pictures/install"
 homes="$(mktemp -d)"
-trap 'rm -rf "$homes"' EXIT
+trap 'cp "$homes"/services/*.log "$pictures/" 2>/dev/null; rm -rf "$homes"' EXIT
 rm -rf "$pictures"
 mkdir -p "$pictures"
 unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME QT_STYLE_OVERRIDE
 
 down="wheel 760 500 -500;wait 800" # to the default apps
-switch="$down;choose Open these apps with the skin"
+switch="$down;choose Open these apps with the skin;wait 900" # the page may then scroll by itself
 apply="choose Apply;wait 1500"
 basic="wheel 760 500 -6000;wait 800;choose Give these apps the same colours and shapes;wait 900" # further down the page, which then scrolls by itself
 
@@ -22,9 +22,11 @@ new_home() { # <name>
     export XDG_CACHE_HOME="$HOME/.cache" PATH="$HOME/.local/bin:$PATH"
     installed="$HOME/.local/share/katerial-reskin"
     entries="$HOME/.local/share/applications"
+    services="$HOME/.local/share/dbus-1/services"
     build="$XDG_CACHE_HOME/katerial-reskin/build"
     mkdir -p "$HOME/.config" "$entries" "$HOME/.local/bin"
     mkdir -m 700 "$XDG_RUNTIME_DIR"
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$HOME/none" # never the user's own services
 }
 check() { # <what> <command ...>
     if "${@:2}"; then echo "ok      $1"; else echo "FAILED  $1"; return 1; fi
@@ -35,6 +37,7 @@ opens() { [[ "$(sed -n '/^Exec=/{p;q}' "$entries/$1")" == "Exec=\"$installed/ski
 has_basic() { grep -qF "Exec=\"$installed/shared/launch.sh\" --basic $2" "$entries/$1"; }
 is_ours() { [[ "$(readlink -f "$(type -P "$1")")" == "$installed/shared/command.sh" ]]; }
 is_normal() { ! is_ours "$1"; }
+answers() { [[ "$(sed -n 's/^Exec=//p' "$services/$1.service" 2>/dev/null)" == "\"$installed/skins/$2/service.sh\"" ]]; }
 has_picture() { [[ -s "$pictures/$1.png" ]]; }
 says() { grep -q "$2" "$HOME/$1.log"; }
 is_built() { "$installed/shared/launch.sh" --build 2>/dev/null; } # also waits for a build that is still running
@@ -52,10 +55,14 @@ everyday() {
     before="$(own_files)"
 
     echo | "$project/install.sh" >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
-    check "Enter means yes" [ "$(chosen)" = "bluetooth,system-monitor,system-settings,users,volume-control,wifi-ethernet" ]
+    check "Enter means yes" [ "$(chosen)" = "bluetooth,dolphin,file-dialog,system-monitor,system-settings,users,volume-control,wifi-ethernet" ]
     check "System Settings opens with the skin from the menu" opens systemsettings.desktop system-settings/run.sh
     check "System Settings opens with the skin by its command" is_ours systemsettings
     check "a page opens with the skin by its command" is_ours kcmshell6
+    check "Dolphin opens with the skin from the menu, also for folders" opens org.kde.dolphin.desktop dolphin/run.sh
+    check "Dolphin opens with the skin by its command" is_ours dolphin
+    check "its normal look is in the right-click menu" grep -qxF 'Exec="/usr/bin/dolphin"' "$entries/org.kde.dolphin.desktop"
+    check "the file dialog of other apps has the skin" answers org.freedesktop.impl.portal.desktop.kde file-dialog
     check "there are no extra menu entries" [ -z "$(cd "$entries" && ls | grep -i katerial)" ]
 
     open_page skin-off "$switch;$apply"
@@ -63,13 +70,15 @@ everyday() {
     check "System Settings then opens in the normal style" opens systemsettings.desktop system-settings/normal.sh
     check "and its command still adds the page" is_ours systemsettings
     check "the other apps open as before" is_normal kcmshell6
+    check "also the file dialog" [ -z "$(ls "$services")" ]
+    check "also Dolphin" [ ! -e "$entries/org.kde.dolphin.desktop" -a ! -e "$HOME/.local/bin/dolphin" ]
 
     open_page normal-on "$switch;choose System Settings;$apply"
-    check "page, normal style: switched on without System Settings" [ "$(chosen)" = "bluetooth,system-monitor,users,volume-control,wifi-ethernet" ]
+    check "page, normal style: switched on without System Settings" [ "$(chosen)" = "bluetooth,dolphin,file-dialog,system-monitor,users,volume-control,wifi-ethernet" ]
     check "System Settings stays normal" opens systemsettings.desktop system-settings/normal.sh
     check "the others open with the skin" is_ours kcmshell6
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1
-    check "an update keeps the choice" [ "$(chosen)" = "bluetooth,system-monitor,users,volume-control,wifi-ethernet" ]
+    check "an update keeps the choice" [ "$(chosen)" = "bluetooth,dolphin,file-dialog,system-monitor,users,volume-control,wifi-ethernet" ]
 
     open_page normal-all "$down;choose System Settings;$apply"
     check "page, normal style: System Settings switched on" opens systemsettings.desktop system-settings/run.sh
@@ -88,16 +97,47 @@ everyday() {
     check "and no settings or build" [ -z "$(find "$HOME" -iname '*katerial*')" ] || find "$HOME" -iname '*katerial*'
 }
 
+# ── Services ─────────────────────────────────────────────────────────────────
+
+# A private D-Bus asks for a file dialog as a browser does.
+services() {
+    new_home services
+    mkdir -p "$services" "$HOME/Files/Folder"
+    touch "$HOME/Files/download.zip"
+    printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.kde\nExec=/bin/true\n' >"$services/mine.service"
+    "$project/install.sh" --yes >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
+    check "the user's own service is kept" [ "$(ls "$services")" = mine.service ]
+    rm "$services/mine.service"
+    "$installed/shared/menu.sh"
+    check "only the file dialog is a service, not Show in folder" [ "$(ls "$services")" = org.freedesktop.impl.portal.desktop.kde.service ]
+    mkdir "$HOME/system" # the system's own service comes after ours
+    grep -v Systemd /usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.kde.service >"$HOME/system/portal.service"
+    sed "s|<policy|<servicedir>$services</servicedir><servicedir>$HOME/system</servicedir><policy|" "$tests/session.conf" >"$HOME/bus.conf"
+    export KATERIAL_TEST_BUS="$HOME/bus.conf"
+    ask() { "$tests/drive.sh" "ready;wait 9000;shot $pictures/$1.png;quit" "$tests/ask_service.sh" "$@" >"$HOME/$1.log" 2>&1; }
+    ask open-folder "$HOME/Files"
+    check "a browser's file dialog opens" has_picture open-folder
+    check "with the skin" says open-folder "portal-kde.* style=Katerial"
+    "$tests/drive.sh" "wait 60000" "$tests/ask_service.sh" switch "$HOME/Files" "$installed/shared/menu.sh" >"$HOME/switch.log" 2>&1
+    check "switching it off, on and pressing Apply again restarts it only when needed" [ "$(grep -o '^look: .*' "$HOME/switch.log" | tr '\n' ' ')" = "look: skin look: normal look: skin look: same " ]
+    XDG_CURRENT_DESKTOP=KDE ask open-folder-plasma "$HOME/Files"
+    check "on Plasma it stays normal, because other apps get their colours from it" says open-folder-plasma "portal-kde  style=\$"
+    rm -r "$build"
+    ask open-folder-update "$HOME/Files"
+    check "after an update the normal one opens without waiting" says open-folder-update "portal-kde.* style=\$"
+    check "and the skin is built for the next time" is_built
+}
+
 # ── The basic look ───────────────────────────────────────────────────────────
 
 basic_look() {
     new_home basic
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
-    check "the basic look is off by default" is_normal dolphin
+    check "the basic look is off by default" is_normal plasma-discover
     open_page basic-on "$basic;choose Ark;$apply"
-    check "page, skinned: basic look switched on without Ark" [ "$(chosen Basic)" = "dolphin,plasma-discover,kinfocenter,spectacle,konsole,haruna,kmenuedit,plasma-emojier,plasma-welcome,drkonqi-coredump-gui" ]
-    check "Dolphin has it from the menu" has_basic org.kde.dolphin.desktop dolphin
-    check "and by its command" is_ours dolphin
+    check "page, skinned: basic look switched on without Ark" [ "$(chosen Basic)" = "plasma-discover,kinfocenter,spectacle,konsole,haruna,kmenuedit,plasma-emojier,plasma-welcome,drkonqi-coredump-gui" ]
+    check "Discover has it from the menu" has_basic org.kde.discover.desktop plasma-discover
+    check "and by its command" is_ours plasma-discover
     check "Spectacle has it from the menu, and is not started another way" has_basic org.kde.spectacle.desktop spectacle
     check "(no D-Bus start)" [ -z "$(grep DBusActivatable "$entries/org.kde.spectacle.desktop")" ]
     check "Ark opens as before" is_normal ark
@@ -107,10 +147,17 @@ basic_look() {
     open_page all-off "$switch;$basic;$apply"
     check "page, skinned: basic look and skins switched off" [ -z "$(chosen)$(chosen Basic)" ]
     open_page normal-basic "$basic;$apply"
-    check "page, normal style: basic look switched on" is_ours dolphin
+    check "page, normal style: basic look switched on" is_ours plasma-discover
     open_page normal-basic-off "$basic;$apply"
-    check "page, normal style: basic look switched off" is_normal dolphin
-    check "its menu entry is KDE's again" [ ! -e "$entries/org.kde.dolphin.desktop" ]
+    check "page, normal style: basic look switched off" is_normal plasma-discover
+    check "its menu entry is KDE's again" [ ! -e "$entries/org.kde.discover.desktop" ]
+
+    # Dolphin had the basic look before it got a skin.
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Basic dolphin,ark
+    "$project/install.sh" >"$HOME/install.log" 2>&1
+    check "an update takes an app with its own skin out of the basic look" [ "$(chosen Basic)" = ark ]
+    check "and keeps its skin off" is_normal dolphin
+    check "the other app keeps the basic look" is_ours ark
 }
 
 # ── A page that does not work ────────────────────────────────────────────────
@@ -139,6 +186,7 @@ broken() {
 everyday >"$homes/everyday.txt" &
 broken >"$homes/broken.txt" &
 basic_look >"$homes/basic.txt" &
+services >"$homes/services.txt" &
 wait
-cat "$homes/everyday.txt" "$homes/basic.txt" "$homes/broken.txt"
+cat "$homes/everyday.txt" "$homes/basic.txt" "$homes/services.txt" "$homes/broken.txt"
 ! grep -q '^FAILED' "$homes"/*.txt

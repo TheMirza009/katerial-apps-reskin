@@ -1,6 +1,6 @@
 # Plan: Material 3 skin for Dolphin
 
-Status: **done on 2026-12-29, not a default.** It opens only with its script. Boxes without a tick in steps 4 to 12 say what was not tested. Written 2026-12-28 for Dolphin 26.08.3, Plasma 6.8.3, KDE Frameworks 6.32 and Qt 6.12.
+Status: **done on 2026-12-29.** Later that day the user asked for it in the installer and on the settings page, so it is offered like the other skins now; what this plan says about not making it a default is history. Boxes without a tick in steps 4 to 12 say what was not tested. Written 2026-12-28 for Dolphin 26.08.3, Plasma 6.8.3, KDE Frameworks 6.32 and Qt 6.12.
 
 The design and the places to hook into were worked out from Dolphin's source code and from pictures of Dolphin with today's skin. **No code was tried.** The commands of step 1 were, with today's skin. The snippets below have not been compiled, and [Try these first](#3-try-these-first) lists the points that are only expected to work, how to test each, and when it counts as passed. This is different from the [file dialog plan](file-dialog.md), which came with a tested patch.
 
@@ -56,7 +56,7 @@ Wayfinder is written in Kotlin with Compose, so its code cannot be used here, on
 | Toolbar buttons | 40px high, 20px icons, 2px apart, no fill | M3 small button; file dialog |
 | Path bar | 40px high pill, 32px chips | File dialog |
 | File, hovered | 12px corners, `surface_container_high` | M3 list item, hovered |
-| File, selected | 12px corners, as when hovered (the user asked for corners that do not change), `secondary_container`, text `on_secondary_container` | M3 list item, selected |
+| File, selected | 8px corners (12px until the user found them too round), as when hovered (the user asked for corners that do not change), `secondary_container`, text `on_secondary_container` | M3 list item, selected |
 | Between two rows | 2px | M3 list gap |
 | Column titles | 36px high, `on_surface_variant`; the sorted one has an arrow in `primary` | Wayfinder |
 | Tabs | 36px high, 2px apart, 6px inner corners, active one a full pill in `secondary_container` | M3 connected group; `innerRadius` |
@@ -305,7 +305,7 @@ if (element == PE_FrameFocusRect && isFileArea(widget)) return paintFileFocus(op
 /// 1px above and below leaves 2px between two rows. Never rounder than a pill.
 static QPainterPath fileShape(const QStyleOption *option, qreal inset = 0) {
     const QRectF rect = QRectF(option->rect).adjusted(inset, 1 + inset, -inset, -1 - inset);
-    const qreal radius = 12; // the user asked for the same corners when hovered and selected
+    const qreal radius = 8; // the user asked for the same corners when hovered and selected
     return roundedRect(rect, qMin(radius, rect.height() / 2));
 }
 
@@ -521,7 +521,7 @@ All of these, and not before:
 2. Every "Passed when" box is ticked, or it is in a list of what is left, with the reason. Boxes marked **(user)** are listed as not tested until the user has done them.
 3. The user has seen it (step 13), and their changes are in.
 4. All scripts in step 14 pass, and the other apps look as before.
-5. `find src/skins/dolphin -type f` prints only `run.sh`; `dolphin` is still in `basic.txt`; nothing was installed.
+5. `find src/skins/dolphin -type f` prints only `run.sh`; `dolphin` is still in `basic.txt`; nothing was installed. (Until the user asked for more, see the end.)
 6. No line made only for testing is left: `git diff` has no new `qWarning`.
 7. The docs of step 15 are updated.
 
@@ -542,11 +542,12 @@ All of these, and not before:
 | Make the header transparent | Files scroll behind it |
 | Change `paintToolbarButton`, `paintTabs` or `paintCrumb` for everyone | The file dialog and the other skins use them, and the user approved those |
 
-## Later: making it the default
+## Making it the default
 
-**Only when the user says so.** Written down so that nobody has to find it out again.
+**Done on 2026-12-29, when the user asked for it.** Someone who installed the skins earlier keeps their choice, and switches Dolphin on in the settings page.
 
-- Add `app.desktop` with `Exec=dolphin`, take Dolphin out of `basic.txt`, and change `install_test.sh`, which uses Dolphin to test the basic look, to another app such as Ark. `basic-crash` in `compat.sh` uses it too.
-- Someone who has the basic look on for Dolphin keeps `dolphin` in their settings; it must not end up with both.
-- "Show in folder" in browsers starts Dolphin through D-Bus (`org.freedesktop.FileManager1`), and Plasma may keep one ready with `plasma-dolphin.service`. Neither goes through our command, so they open the normal one.
+- `app.desktop` was added and Dolphin left `basic.txt`. `install_test.sh` now tests the basic look with Discover, and `basic-crash` in `compat.sh` with Ark.
+- Someone who has the basic look on for Dolphin had `dolphin` left in their settings: `install.sh` takes it out in an update. Their Dolphin is then normal until they switch the skin on.
+- New windows opened from Dolphin go through our command and keep the skin.
+- "Show in folder" in browsers starts Dolphin through D-Bus (`org.freedesktop.FileManager1`), and Plasma may keep one ready with `plasma-dolphin.service`. That service has no skin, but it opens its windows with the `dolphin` command, so they do get the skin (tested 2026-12-29). When Nautilus is installed too, it may answer instead, and that stays so: the user does not want the skin to change it.
 - Folders open through the menu entry that `menu.sh` makes, so the user's default file manager itself does not have to change.

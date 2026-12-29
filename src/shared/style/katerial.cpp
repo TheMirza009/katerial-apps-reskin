@@ -71,7 +71,7 @@ static constexpr int dialogSpace = 8, groupSpace = 12; // around the file dialog
 static constexpr int placeRadius = 12; // of the rows in its list of places, until one is chosen
 static constexpr int placeIcon = 20; // in its list of places
 static constexpr int dolphinSpace = 8; // between and around the parts of Dolphin, as in theme.qss.in
-static constexpr int fileRadius = 12; // the same when hovered and selected
+static constexpr int fileRadius = 8; // the same when hovered and selected
 static constexpr int titleHeight = 36, titleMargin = 14, titleTextStart = 6; // of its columns; the margin leaves room for the arrow
 static constexpr int toolbarSize = buttonSize + 2 * dolphinSpace;
 static constexpr int moreButton = 24; // at the end of its toolbar when it is too narrow, as in theme.qss.in
@@ -1506,7 +1506,8 @@ private:
     // As paintField: the label rests in a gap in the outline, and drops inside while the field is empty.
     static void paintLabelledField(QComboBox *combo, QPainter &painter, qreal focus) {
         const bool focused = combo->hasFocus() || (combo->lineEdit() && combo->lineEdit()->hasFocus());
-        const qreal raised = Animator::of(combo)->to("raised", focused || !combo->currentText().isEmpty() ? 1 : 0, effects);
+        const bool showsText = !combo->currentText().isEmpty() || (combo->lineEdit() && !combo->lineEdit()->placeholderText().isEmpty()); // such as the open folder's name
+        const qreal raised = Animator::of(combo)->to("raised", focused || showsText ? 1 : 0, effects);
         const qreal radius = Animator::of(combo)->to("radius", focused ? fieldFocusRadius : fieldRadius, spatial);
         const qreal width = 1 + focus;
         const QString label = combo->accessibleName();
@@ -1523,7 +1524,7 @@ private:
         painter.setFont(font);
         painter.setPen(mix((*theme())("on_surface_variant"), (*theme())("primary"), focus));
         const qreal middle = box.center().y() + (fieldTop - box.center().y()) * raised;
-        if (raised > 0 || combo->currentText().isEmpty())
+        if (raised > 0 || !showsText)
             painter.drawText(mirrored(combo, QRectF(fieldTextStart, middle - 12, box.width(), 24)),
                              (combo->isLeftToRight() ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignAbsolute | Qt::AlignVCenter, label); // names of files stay left to right in Arabic too
         const QIcon icon = combo->itemIcon(combo->currentIndex()); // the path has the icon of its folder
