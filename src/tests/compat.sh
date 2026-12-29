@@ -11,7 +11,7 @@ set -uo pipefail
 tests="$(cd "$(dirname "$0")" && pwd)"
 source_folder="$(dirname "$tests")"
 pictures="${PICTURES:-$source_folder/build/pictures}"
-all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin file-dialog"
+all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin ark file-dialog"
 at_once="${AT_ONCE:-5}" # apps open at the same time
 
 # ── Cases ────────────────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ installed() { # <--yes or --no>
     DBUS_SESSION_BUS_ADDRESS="unix:path=$home/none" "$source_folder/../install.sh" "$1" >"$folder/install.log" 2>&1
     export PATH="$home/.local/bin:$PATH"
     wrapper="$home/normal" # opens the normal command instead of run.sh
-    printf '#!/usr/bin/env bash\nexec $(sed -n "s/^Exec=//p" "$(dirname "$1")/app.desktop") %s\n' "${2:-}" >"$wrapper"
+    printf '#!/usr/bin/env bash\nexec $(sed -n "s/^Exec=//p" "$(dirname "$1")/app.desktop") %s "${@:2}"\n' "${2:-}" >"$wrapper"
     chmod +x "$wrapper"
 }
 about[default-apps]="Installed, and the normal commands open the skins"
@@ -145,7 +145,7 @@ about[basic-light]="The basic look in light colours"
 case_basic-light() { case_basic; use_settings '[Colours]\nMode=light\n'; }
 about[basic-crash]="The basic look crashes while the app starts"
 case_basic-crash() {
-    want=normal; new_cache; copy_project broken; case_basic; apps="ark"
+    want=normal; new_cache; copy_project broken; case_basic; apps="kinfocenter"
     sed -i 's|^        watchStart(this);|&\n        qFatal("a test");|' "$project/shared/style/basic.h"
 }
 # DISPLAY
@@ -210,9 +210,10 @@ everything="normal $groups_colours $groups_fonts $groups_settings $groups_folder
 
 open_app() { # <case folder> <app>, with the case's settings from its "setup" file
     source "$1/setup"
-    local fake=() log="$1/$2.log" picture="$1/$2.png" result=ok
+    local fake=() file=() log="$1/$2.log" picture="$1/$2.png" result=ok
     [[ "$2" != bluetooth ]] || fake=(--fake-bluetooth)
-    "$tests/drive.sh" "${fake[@]}" "${steps//PICTURE/${picture%.png}};shot $picture;quit" $wrapper "$project/skins/$2/run.sh" >"$log" 2>&1
+    [[ "$2" != ark ]] || file=("$HOME/backup.zip")
+    "$tests/drive.sh" "${fake[@]}" "${steps//PICTURE/${picture%.png}};shot $picture;quit" $wrapper "$project/skins/$2/run.sh" "${file[@]}" >"$log" 2>&1
     local normal=0
     ! grep -q 'Opened the normal app' "$log" || normal=1
     case $want in
@@ -230,7 +231,8 @@ prepare() { # <case>: writes the "setup" file
     mkdir -p "$folder"
     home="$(mktemp -d "$homes/XXXXXX")"
     mkdir -p "$home/.config" "$home"/{Documents,Music,Projects} # files for Dolphin, which opens the home folder
-    touch "$home"/{notes.txt,report.pdf,song.mp3,backup.zip}
+    touch "$home"/{notes.txt,report.pdf,song.mp3}
+    (cd "$home" && cmake -E tar cf backup.zip --format=zip Documents Music notes.txt report.pdf song.mp3) # for Ark
     (
         export HOME="$home"
         unset KDE_FULL_SESSION KDE_SESSION_VERSION XDG_DATA_HOME XDG_CONFIG_HOME

@@ -32,7 +32,19 @@ if [[ ! -d "$target" ]]; then
     fi
     [[ ! "$answer" =~ ^[Nn] ]] || apps=""
     kwriteconfig6 --file katerialreskinrc --group Default --key Apps "$apps"
-elif [[ -n "$(chosen Basic)" ]]; then
+    kwriteconfig6 --file katerialreskinrc --group Default --key Off ""
+else
+    # menu.sh gives apps that are installed later their skin. An update does not do that by itself for an app that was
+    # already there: not for a skin that is new, and not for one that was left out before Off was written down.
+    off="$(chosen Off)"
+    for file in "$here"/src/skins/*/app.desktop; do
+        app="$(basename "$(dirname "$file")")"
+        [[ " $(chosen Apps) $off " != *" $app "* ]] && is_installed "$file" || continue
+        [[ -d "$target/skins/$app" ]] && grep -q -- --if-new "$target/shared/menu.sh" || off+=" $app"
+    done
+    kwriteconfig6 --file katerialreskinrc --group Default --key Off "$(xargs <<<"$off" | tr ' ' ',')"
+fi
+if [[ -d "$target" && -n "$(chosen Basic)" ]]; then
     basic="" # without the apps that have a skin of their own now
     for command in $(chosen Basic); do
         ! grep -q "^$command " "$here/src/shared/basic.txt" || basic+="${basic:+,}$command"

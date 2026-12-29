@@ -6,9 +6,12 @@
 #include "quick.h"
 #include <KIconLoader>
 #include <KIconTheme>
+#include <KLocalizedString>
+#include <KSqueezedTextLabel>
 #include <QFileInfo>
 #include <QAbstractItemView>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QCommonStyle>
 #include <QComboBox>
 #include <QFontDatabase>
@@ -16,9 +19,13 @@
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QGridLayout>
+#include <QGroupBox>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
+#include <QListView>
+#include <QMainWindow>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QProgressBar>
@@ -27,8 +34,11 @@
 #include <QRadioButton>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QScreen>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSet>
+#include <QShortcut>
 #include <QSlider>
 #include <QDateTimeEdit>
 #include <QSpinBox>
@@ -50,8 +60,26 @@ static const QHash<QString, QString> tabIcons {
     { "Status", "info" }, { "General", "tune" }, { "Wi-Fi", "wifi" }, { "Wi-Fi Security", "lock" },
     { "Wired", "lan" }, { "802.1x Security", "lock" }, { "DCB", "dns" }, { "IPv4", "counter_4" }, { "IPv6", "counter_6" },
     { "VPN", "vpn_key" }, { "WireGuard", "vpn_key" }, { "Bluetooth", "bluetooth" },
+    // Dolphin's settings
+    { "Folders & Tabs", "tab" }, { "Previews", "preview" }, { "Confirmations", "check_circle" }, { "Panels", "view_sidebar" }, { "Status & Location bars", "toolbar" },
+    { "Content Display", "description" }, { "Icons", "grid_view" }, { "Compact", "view_comfy_alt" }, { "Details", "view_list" }, { "Columns", "view_column" },
 };
 static const QString defaultTabIcon = "tune";
+
+// Settings windows: the icon KDE has for a page, and the symbol for it. Only symbols can be filled little by little.
+static const QHash<QString, QString> pageSymbols {
+    { "utilities-file-archiver", "settings" }, { "preferences-desktop-icons", "unarchive" }, { "preferences-plugin", "widgets" }, { "image", "image" },
+    { "dolphin:org.kde.dolphin", "dashboard" }, { "dolphin:dolphin-settings-interface", "dashboard" }, { "dolphin:preferences-desktop-icons", "visibility" }, { "dolphin:dolphin-settings-view", "visibility" },
+    { "dolphin:preferences-desktop-menu-edit", "list_alt" }, { "dolphin:preferences-desktop", "list_alt" }, { "dolphin:user-trash", "delete" }, { "dolphin:preferences-desktop-locale", "feedback" },
+};
+
+// Menus: symbols for entries without a usable icon, by their name in the code
+static const QHash<QString, QString> menuSymbols {
+    { "archive", "folder_zip" }, { "ark_file", "draft" }, { "file", "draft" }, { "edit", "edit" }, { "view", "visibility" }, { "go", "explore" },
+    { "tools", "build" }, { "settings", "settings" }, { "help", "help" }, { "no_entries", "block" }, { "replace_location", "edit" },
+    { "Audio", "music_note" }, { "Document", "description" }, { "Image", "image" }, { "Video", "movie" }, { "Other", "more_horiz" }, { "basic_actions", "touch_app" },
+    { "view_zoom_in", "zoom_in" }, { "view_zoom_out", "zoom_out" }, { "view_zoom_reset", "zoom_in_map" }, // Dolphin's own icons for them are black
+};
 
 // Wi-Fi & Ethernet: the name field and the cards on the Status tab
 static constexpr int columnWidth = 480, rowPadding = 18, rowHeight = 28, cardPadding = 8, headingHeight = 50, fieldHeight = 38;
@@ -61,6 +89,7 @@ static constexpr int fieldTop = 8; // half the label's line, which rests on the 
 static constexpr int fieldSpaceBelow = 14;
 static constexpr int fieldRadius = 16, fieldFocusRadius = 4, fieldTextStart = 16, fieldLabelGap = 4;
 static constexpr int fieldLabelSize = 12, fieldTextSize = 16;
+static constexpr int selectHeight = 56; // with the half of its name above the box
 
 // System Settings' classic pages with loose settings, which get a card: the widget that lays them out
 static const QSet<QString> loosePages { "ProxyDialogUI", "KWinScreenEdgesConfigUI", "tab" };
@@ -74,6 +103,14 @@ static constexpr int dolphinSpace = 8; // between and around the parts of Dolphi
 static constexpr int fileRadius = 8; // the same when hovered and selected
 static constexpr int titleHeight = 36, titleMargin = 14, titleTextStart = 6; // of its columns; the margin leaves room for the arrow
 static constexpr int toolbarSize = buttonSize + 2 * dolphinSpace;
+static constexpr int arkRadius = 14; // of the buttons in its toolbar, at rest
+static constexpr int menuSpace = 6, menuRadius = 16, menuGap = 2; // around the entries of a menu, and between its groups
+static constexpr int shortPath = 120; // Dolphin's path bar in a narrow window
+static constexpr int zoomButton = 32; // in Dolphin's view menu
+static constexpr int submenuGap = 4; // between a menu and the one it opens
+static constexpr int menuIcon = 20, menuIconStart = 12, menuTextStart = 44, menuTextEnd = 16; // as the padding in ark/theme.qss.in
+static constexpr int pageTileWidth = 92, pageTileHeight = 76, pageIcon = 28; // in the sidebar of a settings window
+static constexpr int propertiesWidth = 560, propertiesHeight = 750, propertiesPadding = 24, propertiesName = 116; // Dolphin's Properties window, as in Wayfinder
 static constexpr int moreButton = 24; // at the end of its toolbar when it is too narrow, as in theme.qss.in
 
 /// The name of a tab or button as people see it: "&" marks its shortcut key, "&&" is a real one.
@@ -106,6 +143,18 @@ inline bool inDolphin() {
     static const bool is = QFileInfo(QCoreApplication::applicationFilePath()).fileName() == "dolphin";
     return is;
 }
+
+/// Ark's window has the same class name as those of many other apps.
+inline bool inArk() {
+    static const bool is = QFileInfo(QCoreApplication::applicationFilePath()).fileName() == "ark";
+    return is;
+}
+
+/// These apps have menus with a card around every group. See paintMenu.
+inline bool hasCardMenus() { return inArk() || inDolphin(); }
+
+/// Dolphin's window with the properties of files.
+inline bool isProperties(const QWidget *widget) { return inDolphin() && widget->inherits("KPropertiesDialog"); }
 
 /// The files and the column titles are not widgets. They are drawn on the one that is in this class.
 inline bool isFileArea(const QWidget *widget) {
@@ -168,6 +217,8 @@ public:
             return painter->restore();
         }
         if (element == PE_FrameFocusRect && isFileArea(widget)) return paintFileFocus(option, painter);
+        if (hasCardMenus() && (element == PE_IndicatorItemViewItemCheck || (element == PE_IndicatorCheckBox && qobject_cast<const QGroupBox *>(widget)))) return paintTick(option, painter);
+        if (inArk() && paintArchiveRow(element, option, painter, widget)) return;
         if (element == PE_PanelItemViewRow && widget && widget->inherits("KDirOperatorDetailView")) return joinTreeRow(option, painter, widget);
         const auto *item = element == PE_PanelItemViewItem ? qstyleoption_cast<const QStyleOptionViewItem *>(option) : nullptr;
         if (!item || widget || !item->widget || !item->widget->inherits("KFilePlacesView")) return QProxyStyle::drawPrimitive(element, option, painter, widget);
@@ -222,8 +273,14 @@ public:
         if (metric == PM_SplitterWidth && widget && widget->inherits("DolphinStatusBar")) return 1; // the text gets its margins from it
         if ((metric == PM_TabCloseIndicatorWidth || metric == PM_TabCloseIndicatorHeight) && inDolphin()) return metric == PM_TabCloseIndicatorWidth ? 24 : 24 + dolphinSpace; // see paintTabClose
         if (metric == PM_HeaderMargin && !widget && inDolphin()) return titleMargin;
-        if (metric == PM_ToolBarExtensionExtent && (inDolphin() || fileDialogOf(const_cast<QWidget *>(widget)))) return moreButton;
+        if (metric == PM_ToolBarExtensionExtent && hasCardMenus() && isMainToolbar(widget)) return buttonSize; // as its own three dots
+        if (metric == PM_ToolBarExtensionExtent && (inDolphin() || inArk() || fileDialogOf(const_cast<QWidget *>(widget)))) return moreButton;
         return QProxyStyle::pixelMetric(metric, option, widget);
+    }
+
+    // Ark: the icon in a chosen row keeps its colour. Qt would mix it with the row's.
+    QPixmap generatedIconPixmap(QIcon::Mode mode, const QPixmap &pixmap, const QStyleOption *option) const override {
+        return mode == QIcon::Selected && inArk() ? pixmap : QProxyStyle::generatedIconPixmap(mode, pixmap, option);
     }
 
     void polish(QWidget *widget) override {
@@ -248,7 +305,43 @@ public:
             widget->installEventFilter(this); // see eventFilter
             return;
         }
+        if (hasCardMenus()) { // their settings windows
+            if (widget->inherits("KPageDialog") && !isProperties(widget) && widget->layout()) widget->layout()->setContentsMargins(groupSpace, groupSpace, groupSpace, groupSpace);
+            if (auto *pages = qobject_cast<QListView *>(widget); pages && widget->inherits("KDEPrivate::KPageListView"))
+                QTimer::singleShot(0, pages, [this, pages] { // KDE sets its own delegate after this
+                    arrangePages(pages);
+                    pages->viewport()->installEventFilter(this); // see paintChosenPage
+                });
+        }
+        if (auto *radio = qobject_cast<QRadioButton *>(widget); radio && inDolphin() && radio->text().isEmpty())
+            radio->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed); // the start folder's: else the folder is far away from it
+        if (isProperties(widget)) {
+            widget->installEventFilter(this); // its tabs are not there yet, see eventFilter
+            return;
+        }
+        if (widget->inherits("Baloo::FileMetaDataWidget") && (isProperties(widget->window()) || isInPanel(widget))) widget->installEventFilter(this); // see arrangeDetails
+        if (inArk()) {
+            if (qobject_cast<QMainWindow *>(widget)) widget->setContentsMargins(dolphinSpace, 0, dolphinSpace, dolphinSpace);
+            if (isMainToolbar(widget)) widget->installEventFilter(this); // see eventFilter
+            if (auto *tree = qobject_cast<QTreeView *>(widget); tree && widget->inherits("ArchiveView")) { // moves the pixels, but the ends of a row stay
+                connect(tree->horizontalScrollBar(), &QScrollBar::valueChanged, tree->viewport(), qOverload<>(&QWidget::update), Qt::UniqueConnection);
+                for (QWidget *part = widget->parentWidget(); part; part = part->parentWidget()) { // space between messages, search, files and comment
+                    if (auto *splitter = qobject_cast<QSplitter *>(part)) splitter->setHandleWidth(dolphinSpace);
+                    else if (auto *column = qobject_cast<QVBoxLayout *>(part->layout())) {
+                        column->setSpacing(dolphinSpace);
+                        break;
+                    }
+                }
+            }
+            if (widget->inherits("KMessageWidget") || widget->inherits("WelcomeView")) widget->installEventFilter(this); // see eventFilter
+            if (widget->inherits("KDirOperator") && widget->screen()->availableGeometry().height() >= 600) widget->setMinimumHeight(230); // else its window for adding files shows only three
+            if (isLanguageWindow(widget)) {
+                arrangeLanguages(widget);
+                widget->installEventFilter(this); // a fallback language was added, see eventFilter
+            }
+        }
         if (inDolphin()) {
+            if (qobject_cast<QSplitter *>(widget) && isMainToolbar(widget->parentWidget())) widget->setMinimumWidth(shortPath); // else the buttons after it are hidden early
             if (widget->inherits("DolphinMainWindow")) widget->setContentsMargins(dolphinSpace, 0, dolphinSpace, dolphinSpace);
             if (isMainToolbar(widget)) widget->installEventFilter(this); // see eventFilter
             if (widget->inherits("DolphinView")) {
@@ -330,14 +423,22 @@ public:
             combo->setItemDelegate(new QStyledItemDelegate(combo)); // the default one ignores rounded items
         } else if (auto *button = qobject_cast<QToolButton *>(widget)) {
             if (cardOf(button) && name.endsWith("ToggleButton")) button->setFixedSize(buttonSize, buttonSize);
+            if (isZoomButton(button)) button->setFixedSize(zoomButton, zoomButton); // Dolphin wants them as high as its text
         } else if (auto *tabs = qobject_cast<QTabWidget *>(widget)) {
             if (!tabs->inherits("DolphinTabWidget")) watchPages(tabs); // folders open at once
         } else if (auto *spin = qobject_cast<QAbstractSpinBox *>(widget)) {
             const auto *date = qobject_cast<QDateTimeEdit *>(spin);
             if (!date || !date->calendarPopup()) spin->setButtonSymbols(QAbstractSpinBox::NoButtons); // arrow keys and scrolling still work
             return;
-        } else if (qobject_cast<QMenu *>(widget)) {
-            makeTranslucent(widget);
+        } else if (auto *menu = qobject_cast<QMenu *>(widget)) {
+            makeTranslucent(menu);
+            if (hasCardMenus() && !menu->property("katerialMenu").toBool()) {
+                menu->setProperty("katerialMenu", true); // fitMenu makes Qt come here again
+                connect(menu, &QMenu::aboutToShow, menu, [menu] {
+                    spaceSubmenu(menu);
+                    fitMenu(menu);
+                });
+            }
         } else if (isCard) {
             widget->layout()->setContentsMargins(16, 12, 16, 6); // the hidden separator adds the rest
             widget->parentWidget()->layout()->setSpacing(cardGap);
@@ -367,6 +468,19 @@ public:
     bool eventFilter(QObject *object, QEvent *event) override {
         auto *widget = qobject_cast<QWidget *>(object);
         if (!widget) return false;
+        if (auto *menu = qobject_cast<QMenu *>(widget); menu && event->type() == QEvent::Show && hasCardMenus()) nameCopies(menu);
+        if (event->type() == QEvent::Paint && widget->parentWidget() && widget->parentWidget()->inherits("KDEPrivate::KPageListView")) {
+            paintChosenPage(static_cast<QListView *>(widget->parentWidget())); // the view adds its pages
+            return false;
+        }
+        if (isProperties(widget)) {
+            if (event->type() == QEvent::Show) arrangeProperties(widget);
+            return false;
+        }
+        if (widget->inherits("Baloo::FileMetaDataWidget")) {
+            if (event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest) arrangeDetails(widget);
+            return false;
+        }
         if (widget->inherits("ConnectionStatusWidget")) {
             if (event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest) arrangeStatus(widget);
             return false;
@@ -400,6 +514,10 @@ public:
             if (event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest) arrangeFileDialog(widget);
             return false;
         }
+        if (hasCardMenus() && widget->objectName() == "qt_toolbar_ext_button" && isMainToolbar(widget->parentWidget()) && opensHiddenButtons(event)) {
+            if (event->type() != QEvent::MouseButtonRelease && event->type() != QEvent::KeyRelease) showHiddenButtons(static_cast<QToolButton *>(widget));
+            return true;
+        }
         if (isMainToolbar(widget)) {
             if (event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest) {
                 // 8px above and below its buttons, which Qt puts in the middle. A margin would be the same on all four sides.
@@ -407,6 +525,23 @@ public:
                 widget->setMinimumSize(wide ? 0 : toolbarSize, wide ? toolbarSize : 0);
             }
             return false;
+        }
+        if (widget->inherits("WelcomeView")) {
+            // Ark adds 6 or 2 to the size of the font in points, but a stylesheet's font has none, so its titles become tiny.
+            if (event->type() == QEvent::Show || event->type() == QEvent::FontChange)
+                QTimer::singleShot(0, widget, [widget] {
+                    for (const char *name : { "labelTitle", "labelRecentFiles", "labelHelp" })
+                        if (auto *title = widget->findChild<QLabel *>(name)) title->style()->unpolish(title), title->style()->polish(title);
+                });
+            return false;
+        }
+        if (inArk() && isLanguageWindow(widget)) {
+            if (event->type() == QEvent::LayoutRequest) arrangeLanguages(widget);
+            return false;
+        }
+        if (inArk() && widget->inherits("KMessageWidget")) {
+            if (event->type() == QEvent::Paint) paintMessage(widget);
+            return event->type() == QEvent::Paint;
         }
         if (widget->inherits("DolphinStatusBar")) {
             const bool small = widget->parentWidget() && widget->parentWidget()->layout() && widget->parentWidget()->layout()->indexOf(widget) < 0;
@@ -551,6 +686,35 @@ private:
         return qobject_cast<const QDialog *>(widget) && widget->objectName() == "warningYesNo" && fileDialogOf(widget->parentWidget());
     }
 
+    /// Ark only selects the name. This shows the whole row as chosen or under the mouse, in one shape as wide as the
+    /// columns, or as the list when they do not fit. Qt asks for the row in parts, and for the current row without its widget.
+    static bool paintArchiveRow(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) {
+        const bool isFocus = element == PE_FrameFocusRect;
+        const auto *tree = qobject_cast<const QTreeView *>(isFocus && !widget ? option->styleObject : widget);
+        if (!tree || !tree->inherits("ArchiveView")) return false;
+        if (element == PE_IndicatorBranch) return paintFoldArrow(option, painter), true;
+        if (element != PE_PanelItemViewRow && !isFocus) return false;
+        const QHeaderView *columns = tree->header();
+        const int start = columns->offset(), width = tree->viewport()->width(); // in Arabic the columns start at the right
+        const int left = tree->isRightToLeft() ? qMax(0, width - columns->length() + start) : 0;
+        const int right = tree->isRightToLeft() ? width : qMin(width, columns->length() - start);
+        const QRectF row(left, option->rect.top() + 1, right - left, option->rect.height() - 2);
+        const QModelIndex index = tree->indexAt(row.center().toPoint()).siblingAtColumn(0);
+        const bool selected = index.isValid() && tree->selectionModel()->isSelected(index);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        if (isFocus) { // where the arrow keys start from: clear enough without a line when it is the only chosen row
+            const bool several = tree->selectionModel()->selectedRows().size() > 1;
+            if (!selected || several)
+                painter->strokePath(roundedRect(row.adjusted(0.5, 0.5, -0.5, -0.5), fileRadius), QPen((*theme())(selected ? "primary" : "outline_variant"), 1));
+        } else if (selected || option->state.testFlag(State_MouseOver)) {
+            painter->setClipRect(option->rect, Qt::IntersectClip);
+            painter->fillPath(roundedRect(row, fileRadius), (*theme())(selected ? "secondary_container" : "surface_container_high"));
+        }
+        painter->restore();
+        return true;
+    }
+
     /// The stylesheet rounds the space before a name in the tree on its own. This closes the gap between the two.
     static void joinTreeRow(const QStyleOption *option, QPainter *painter, const QWidget *widget) {
         const auto *tree = qobject_cast<const QTreeView *>(widget);
@@ -631,7 +795,500 @@ private:
     }
 
     static bool isMainToolbar(const QWidget *widget) {
-        return qobject_cast<const QToolBar *>(widget) && widget->parentWidget() && widget->parentWidget()->inherits("DolphinMainWindow");
+        return qobject_cast<const QToolBar *>(widget) && widget->parentWidget() && (widget->parentWidget()->inherits("DolphinMainWindow") || (inArk() && widget->parentWidget()->inherits("KXmlGuiWindow")));
+    }
+
+    /// Qt's button at the end of a toolbar that is too narrow. In a main window Qt would unfold a second row below, which
+    /// pushes everything down and has another button with three dots in it. A menu shows the same buttons without that.
+    static bool opensHiddenButtons(const QEvent *event) {
+        switch (event->type()) {
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonDblClick:
+        case QEvent::MouseButtonRelease: return static_cast<const QMouseEvent *>(event)->button() == Qt::LeftButton;
+        case QEvent::KeyPress:
+        case QEvent::KeyRelease: {
+            const int key = static_cast<const QKeyEvent *>(event)->key();
+            return key == Qt::Key_Space || key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Select;
+        }
+        default: return false;
+        }
+    }
+
+    /// KDE makes the app's menu again before every key or mouse press on its button. A key that no button knows opens nothing.
+    static QMenu *menuOfHidden(QToolButton *button) {
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_F35, Qt::NoModifier);
+        QCoreApplication::sendEvent(button, &press);
+        return button->menu();
+    }
+
+    static void showHiddenButtons(QToolButton *more) {
+        const auto *bar = static_cast<QToolBar *>(more->parentWidget());
+        auto *menu = new QMenu(more);
+        QMenu *appMenu = nullptr;
+        for (QAction *action : bar->actions()) {
+            auto *button = qobject_cast<QToolButton *>(bar->widgetForAction(action));
+            if (!action->isVisible() || !button || button->isVisible()) continue;
+            if (action->inherits("KHamburgerMenu")) appMenu = menuOfHidden(button); // it can't be an entry itself
+            else menu->addAction(action);
+        }
+        if (appMenu) {
+            emit appMenu->aboutToShow(); // KDE adds its last icons now
+            if (!menu->isEmpty()) menu->addSeparator();
+            menu->addActions(appMenu->actions());
+        }
+        connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+        const int x = more->isRightToLeft() ? 0 : more->width() - menu->sizeHint().width();
+        menu->popup(more->mapToGlobal(QPoint(x, more->height())));
+    }
+
+    /// The pages in the sidebar of a settings window: an icon above a name. KDE leaves no space between them.
+    class PageTiles : public QStyledItemDelegate {
+    public:
+        using QStyledItemDelegate::QStyledItemDelegate;
+        QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override {
+            const QFontMetrics metrics(nameFont(option.font));
+            const int width = metrics.size(0, index.data().toString()).width();
+            return { qMax(pageTileWidth, width + 24), qMax(pageTileHeight, pageIcon + metrics.height() + 28) };
+        }
+        void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override {
+            const bool selected = option.state.testFlag(State_Selected), hovered = option.state.testFlag(State_MouseOver);
+            const QRectF tile(option.rect);
+            const QFont font = nameFont(option.font);
+            auto *list = static_cast<const QAbstractItemView *>(option.widget);
+            const qreal on = Animator::of(list->viewport())->to("page" + QString::number(index.row()), selected ? 1 : 0, effects);
+            const QColor content = mix((*theme())("on_surface_variant"), (*theme())("on_secondary_container"), on);
+            const int text = QFontMetrics(font).height();
+            const qreal top = tile.center().y() - (pageIcon + 6 + text) / 2.0;
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing);
+            if (hovered && !selected) painter->fillPath(roundedRect(tile, menuRadius), (*theme())("surface_container_high"));
+            const QRectF place(tile.center().x() - pageIcon / 2.0, top, pageIcon, pageIcon);
+            const QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
+            if (const QString symbol = pageSymbols.value((inDolphin() ? "dolphin:" : "") + icon.name()); !symbol.isEmpty()) drawSymbol(*painter, place, symbol, pageIcon, content, on);
+            else drawIcon(*painter, place, icon, content);
+            painter->setFont(font);
+            painter->setPen(content);
+            painter->drawText(QRectF(tile.left(), top + pageIcon + 6, tile.width(), text), Qt::AlignCenter, index.data().toString());
+            if (option.state.testFlag(State_HasFocus) && option.state.testFlag(State_KeyboardFocusChange)) drawFocus(*painter, roundedRect(tile.adjusted(1, 1, -1, -1), menuRadius));
+            painter->restore();
+        }
+    private:
+        static QFont nameFont(QFont font) {
+            font.setWeight(QFont::Medium);
+            return font;
+        }
+    };
+
+    /// Behind the pages: the highlight glides to the chosen one. The icon of that page fills meanwhile, see PageTiles.
+    static void paintChosenPage(QListView *pages) {
+        const QModelIndex chosen = pages->currentIndex();
+        if (!chosen.isValid() || !dynamic_cast<PageTiles *>(pages->itemDelegate())) return;
+        const qreal row = Animator::of(pages->viewport())->to("chosen", chosen.row(), spatial); // rows, so that scrolling does not move it
+        const QRectF tile(pages->visualRect(chosen));
+        const qreal step = tile.height() + 2 * pages->spacing();
+        QPainter painter(pages->viewport());
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.fillPath(roundedRect(tile.translated(0, (row - chosen.row()) * step), menuRadius), (*theme())("secondary_container"));
+    }
+
+    // ── Dolphin's Properties ─────────────────────────────────────────────────
+
+    /// One line of text that is shortened in the middle, so a long file name keeps its ending.
+    class Headline : public QLabel {
+    public:
+        using QLabel::QLabel;
+        QSize minimumSizeHint() const override { return { 0, qMax(32, QLabel::minimumSizeHint().height()) }; }
+    protected:
+        void paintEvent(QPaintEvent *) override {
+            QPainter painter(this);
+            painter.setPen((*theme())("on_surface"));
+            painter.drawText(contentsRect(), Qt::AlignVCenter | (isRightToLeft() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignAbsolute, fontMetrics().elidedText(text(), Qt::ElideMiddle, contentsRect().width()));
+        }
+    };
+
+    /// As Wayfinder's: the file's name as a headline, tabs with a line under the chosen one, names and values on the left,
+    /// the folder in a box with a copy button, and text buttons.
+    void arrangeProperties(QWidget *dialog) {
+        auto *column = qobject_cast<QBoxLayout *>(dialog->layout());
+        auto *tabs = dialog->findChild<QTabWidget *>();
+        if (!column || !tabs || dialog->property("katerialProperties").toBool()) return;
+        dialog->setProperty("katerialProperties", true);
+        column->setContentsMargins(propertiesPadding, propertiesPadding, propertiesPadding, propertiesPadding - dolphinSpace);
+        column->setSpacing(dolphinSpace);
+        tabs->setDocumentMode(true); // the tabs are as wide as the window
+        tabs->tabBar()->setExpanding(true);
+        tabs->tabBar()->setUsesScrollButtons(false); // they get shorter instead
+        tabs->tabBar()->setElideMode(Qt::ElideRight);
+        for (QWidget *line : dialog->findChildren<QWidget *>())
+            if (line->inherits("KSeparator")) line->setFixedHeight(9); // 4px above and below it, see theme.qss.in
+        if (auto *sums = dialog->findChild<QWidget *>("ChecksumsWidget")) arrangeChecksums(sums);
+        for (auto *group : dialog->findChildren<QGroupBox *>()) arrangePermissions(group);
+        for (auto *actions : dialog->findChildren<QDialogButtonBox *>()) {
+            if (actions->layout()) actions->layout()->setContentsMargins(0, dolphinSpace, 0, 0);
+            for (QAbstractButton *button : actions->buttons()) makeTextButton(qobject_cast<QPushButton *>(button));
+        }
+        if (auto *general = dialog->findChild<QWidget *>("KFilePropsPluginWidget")) arrangeGeneral(general, column);
+        for (QWidget *part : dialog->findChildren<QWidget *>()) { // else they measure themselves with KDE's sizes
+            part->ensurePolished();
+            QEvent change(QEvent::StyleChange); // makes a label apply its new padding
+            if (qobject_cast<QLabel *>(part)) QCoreApplication::sendEvent(part, &change);
+        }
+        const QSize screen = dialog->screen()->availableSize() - QSize(0, 6 * dolphinSpace); // room for a title bar
+        const auto measure = [dialog, column, &screen] { // Qt remembers the sizes of all parts until they are told
+            for (QWidget *part : dialog->findChildren<QWidget *>()) part->updateGeometry();
+            for (QLayout *part : dialog->findChildren<QLayout *>()) part->invalidate();
+            dialog->setMinimumSize(qMin(propertiesWidth, screen.width()), 0); // KDE fixed it for its own layout
+            return column->minimumSize().height();
+        };
+        if (measure() > screen.height()) { // a folder on a small screen
+            makeGeneralScrollable(dialog->findChild<QWidget *>("KFilePropsPluginWidget"));
+            measure();
+        }
+        column->activate();
+        // High enough for the details of a video, so it is the same for every file.
+        dialog->resize(dialog->sizeHint().expandedTo({ propertiesWidth, propertiesHeight }).boundedTo(screen));
+    }
+
+    /// Around its rows and not around the page, because KDE puts the page itself in a new tab once more.
+    static void makeGeneralScrollable(QWidget *general) {
+        auto *grid = general ? general->findChild<QGridLayout *>("gridLayout") : nullptr;
+        auto *around = general ? qobject_cast<QBoxLayout *>(general->layout()) : nullptr;
+        if (!grid || !around || around->indexOf(grid) < 0) return;
+        around->removeItem(grid);
+        grid->setParent(nullptr);
+        auto *rows = new QWidget;
+        rows->setLayout(grid);
+        grid->setContentsMargins(0, 0, groupSpace, 0); // room for the scrollbar
+        auto *area = new QScrollArea;
+        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        area->setWidgetResizable(true);
+        area->setFrameShape(QFrame::NoFrame);
+        area->setWidget(rows);
+        around->insertWidget(0, area, 1000); // over the empty space at the end
+        area->show();
+    }
+
+    static void makeTextButton(QPushButton *button) {
+        if (!button) return;
+        button->setIcon({});
+        button->setFlat(true);
+    }
+
+    /// A name in front of a value: calmer, and without the colon. The colours are in theme.qss.in.
+    static void nameOfValue(QLabel *label) {
+        label->setText(withoutColon(label->text()));
+        if (label->property("katerialName").toBool()) return;
+        label->setProperty("katerialName", true);
+        label->style()->unpolish(label);
+        label->style()->polish(label);
+    }
+
+    static void arrangeChecksums(QWidget *page) {
+        if (page->layout()) page->layout()->setContentsMargins(0, groupSpace, 0, 0);
+        for (QPushButton *button : page->findChildren<QPushButton *>()) makeTextButton(button);
+        auto *sums = page->findChild<QWidget *>("calculateWidget");
+        if (auto *form = sums ? qobject_cast<QFormLayout *>(sums->layout()) : nullptr) arrangeNames(form, 32);
+    }
+
+    static void arrangePermissions(QGroupBox *group) {
+        auto *form = qobject_cast<QFormLayout *>(group->layout());
+        if (!form) return;
+        if (QLayout *around = group->parentWidget()->layout()) around->setContentsMargins(0, dolphinSpace, 0, 0);
+        for (QPushButton *button : group->findChildren<QPushButton *>()) {
+            makeTextButton(button);
+            button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        }
+        arrangeNames(form, fieldHeight);
+    }
+
+    /// Names in a column as wide as on the first tab, each in the middle of its row.
+    static void arrangeNames(QFormLayout *form, int height) {
+        form->setContentsMargins(0, 0, 0, 0);
+        form->setHorizontalSpacing(groupSpace);
+        form->setVerticalSpacing(4);
+        for (int row = 0; row < form->rowCount(); ++row) {
+            const QLayoutItem *item = form->itemAt(row, QFormLayout::LabelRole);
+            auto *name = item ? qobject_cast<QLabel *>(item->widget()) : nullptr;
+            if (!name) continue;
+            nameOfValue(name);
+            const QLayoutItem *value = form->itemAt(row, QFormLayout::FieldRole);
+            const bool isText = value && qobject_cast<QLabel *>(value->widget());
+            name->setMinimumSize(propertiesName, isText ? 0 : height);
+            name->setAlignment(Qt::AlignLeading | Qt::AlignVCenter);
+        }
+    }
+
+    /// Dolphin's panel with information about the chosen file.
+    static bool isInPanel(const QWidget *widget) {
+        while (widget && !widget->inherits("InformationPanel")) widget = widget->parentWidget();
+        return widget;
+    }
+
+    /// What KDE knows about a file: a tab in Properties, and Dolphin's information panel. It is filled later, and again after every
+    /// change.
+    static void arrangeDetails(QWidget *details) {
+        auto *grid = qobject_cast<QGridLayout *>(details->layout());
+        if (!grid) return;
+        static constexpr int spacing = 4, spacer = 3; // KDE has narrow empty columns between the names and values, and after them
+        if (grid->horizontalSpacing() != spacing) {
+            grid->setHorizontalSpacing(spacing);
+            grid->setVerticalSpacing(0);
+            grid->setContentsMargins(0, dolphinSpace, 0, 0);
+            for (int column = 0; column < grid->columnCount(); ++column) grid->setColumnStretch(column, column == 2); // the values
+        }
+        const auto start = (details->isRightToLeft() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignAbsolute | Qt::AlignTop;
+        int names = 0; // the panel is narrow: names only get the width of their longest word
+        for (int i = 0; i < grid->count(); ++i) {
+            int row, column, rows, columns;
+            grid->getItemPosition(i, &row, &column, &rows, &columns);
+            QWidget *part = grid->itemAt(i)->widget();
+            if (part && part->inherits("KRatingWidget") && grid->itemAt(i)->alignment() != Qt::AlignVCenter) grid->setAlignment(part, Qt::AlignVCenter);
+            auto *label = qobject_cast<QLabel *>(part);
+            if (label && column == 0)
+                for (const QString &word : withoutShortcut(withoutColon(label->text())).split(' ')) names = qMax(names, label->fontMetrics().horizontalAdvance(word) + 1);
+            if (label && grid->itemAt(i)->alignment()) grid->setAlignment(label, {}); // KDE sets it again when it moves the rows
+            if (!label || label->alignment() == start) continue; // done already
+            label->setIndent(0);
+            label->setAlignment(start);
+            if (column == 0) nameOfValue(label);
+        }
+        const int width = isInPanel(details) ? names : propertiesName + groupSpace - 2 * spacing - spacer; // as on the first tab
+        if (grid->columnMinimumWidth(0) != width) grid->setColumnMinimumWidth(0, width);
+    }
+
+    /// The first tab, which KDE has as a grid: names in the first column, values in the second.
+    void arrangeGeneral(QWidget *page, QBoxLayout *column) {
+        auto *grid = page->findChild<QGridLayout *>("gridLayout");
+        auto *nameLine = page->findChild<QLayout *>("fileNameLayout"), *iconLine = page->findChild<QLayout *>("iconLayout");
+        auto *name = page->findChild<QLineEdit *>("fileNameLineEdit");
+        auto *fixedName = page->findChild<QLabel *>("fileNameLabel");
+        if (!grid || !nameLine || !iconLine || !name || !fixedName) return;
+        const bool canRename = !name->isHidden();
+        const auto start = (page->isRightToLeft() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignAbsolute; // else a date in Urdu stands on the other side
+
+        auto *headline = new Headline(canRename ? name->text() : fixedName->text());
+        headline->setObjectName("katerialHeadline");
+        headline->setToolTip(headline->text());
+        column->insertWidget(0, headline);
+        headline->show();
+
+        // NAME: the picture of a file goes, the button to choose a folder's icon moves beside the name
+        if (auto *picture = page->findChild<QWidget *>("iconLabel")) picture->hide();
+        fixedName->hide(); // the headline is the same
+        if (canRename) {
+            if (auto *icon = page->findChild<QPushButton *>("iconButton"); icon && !icon->isHidden()) {
+                iconLine->removeWidget(icon);
+                nameLine->addWidget(icon);
+                nameLine->setSpacing(dolphinSpace);
+                icon->setFixedSize(buttonSize, 33);
+            }
+            grid->removeItem(iconLine);
+            delete iconLine;
+            auto *title = new QLabel(i18ndc("dolphin", "@label", "Name"));
+            grid->addWidget(title, 0, 0);
+            title->show(); // the window is measured before Qt shows new parts
+        }
+        if (auto *line = page->findChild<QWidget *>("kseparator_2")) line->hide(); // the tabs have a line
+
+        // FOLDER: last of its group, over the whole width
+        auto *folder = page->findChild<KSqueezedTextLabel *>("locationLabel");
+        auto *folderName = page->findChild<QLabel *>("locationLabel_Left");
+        QWidget *box = folder && folderName && !folder->isHidden() ? makePathBox(folder, folderName) : nullptr;
+        if (box) {
+            static constexpr int from = 5, to = 13; // its row, and that of the last date
+            struct Item { QLayoutItem *item; int row, column, rows, columns; };
+            QList<Item> moved;
+            for (int i = grid->count() - 1; i >= 0; --i) {
+                Item item;
+                grid->getItemPosition(i, &item.row, &item.column, &item.rows, &item.columns);
+                if (item.row > from && item.row <= to) item.item = grid->takeAt(i), moved.append(item);
+            }
+            for (const Item &item : std::as_const(moved)) {
+                if (QLayout *layout = item.item->layout()) grid->addLayout(layout, item.row - 1, item.column, item.rows, item.columns);
+                else grid->addItem(item.item, item.row - 1, item.column, item.rows, item.columns);
+            }
+            grid->addWidget(box, to, 0, 1, 2);
+            box->show();
+        }
+
+        if (auto *around = qobject_cast<QBoxLayout *>(page->layout())) {
+            around->setContentsMargins(0, dolphinSpace, 0, 0);
+            around->addStretch(1); // else the rows share the space that is left
+        }
+        for (QHBoxLayout *line : grid->findChildren<QHBoxLayout *>()) // empty space in a row with nothing else keeps it open
+            for (int i = 0; i < line->count(); ++i)
+                if (QSpacerItem *space = line->itemAt(i)->spacerItem()) space->changeSize(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum), line->invalidate();
+        grid->setHorizontalSpacing(groupSpace);
+        grid->setVerticalSpacing(0); // hidden rows would leave gaps, so the texts have their space themselves
+        grid->setColumnMinimumWidth(0, propertiesName);
+        for (QLabel *label : page->findChildren<QLabel *>()) {
+            const int index = grid->indexOf(label);
+            int row, place = 1, rows, columns;
+            if (index >= 0) grid->getItemPosition(index, &row, &place, &rows, &columns);
+            const bool isName = place == 0 || label == folderName;
+            label->setIndent(0);
+            label->setAlignment(start | (label == folder || label->objectName().startsWith("defaultHandler") ? Qt::AlignVCenter : Qt::AlignTop));
+            if (index >= 0) grid->setAlignment(label, {});
+            if (isName) nameOfValue(label);
+        }
+        if (canRename) static_cast<QLabel *>(grid->itemAtPosition(0, 0)->widget())->setAlignment(start | Qt::AlignVCenter);
+        for (const char *button : { "configureMimeBtn", "calculateSizeBtn", "stopCalculateSizeBtn", "sizeDetailsBtn" }) makeTextButton(page->findChild<QPushButton *>(button));
+        if (auto *space = page->findChild<QWidget *>("capacityBar")) {
+            space->setMinimumHeight(40);
+            space->installEventFilter(this); // see paintSpace
+        }
+    }
+
+    static QWidget *makePathBox(KSqueezedTextLabel *path, QLabel *name) {
+        auto *group = new QWidget;
+        auto *column = new QVBoxLayout(group);
+        column->setContentsMargins(0, 2, 0, dolphinSpace);
+        column->setSpacing(0);
+        auto *box = new QFrame;
+        box->setObjectName("katerialPath");
+        box->setFixedHeight(42);
+        auto *row = new QHBoxLayout(box);
+        if (QGuiApplication::isRightToLeft()) row->setContentsMargins(4, 0, groupSpace, 0); // Qt does not turn margins round
+        else row->setContentsMargins(groupSpace, 0, 4, 0);
+        row->setSpacing(dolphinSpace);
+        auto *copy = new QToolButton;
+        const QIcon symbol = QIcon::fromTheme("edit-copy"), done = QIcon::fromTheme("dialog-ok-apply");
+        copy->setIcon(symbol);
+        copy->setIconSize({ 16, 16 });
+        copy->setCursor(Qt::PointingHandCursor);
+        copy->setToolTip(i18ndc("dolphin", "@action:incontextmenu", "Copy Location"));
+        copy->setAccessibleName(copy->toolTip());
+        connect(copy, &QToolButton::clicked, copy, [copy, path, symbol, done] {
+            QGuiApplication::clipboard()->setText(path->fullText());
+            copy->setIcon(done);
+            QTimer::singleShot(1500, copy, [copy, symbol] { copy->setIcon(symbol); });
+        });
+        path->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        row->addWidget(path, 1);
+        row->addWidget(copy);
+        column->addWidget(name);
+        column->addWidget(box);
+        return group;
+    }
+
+    // Material 3's primary tabs: names in the main colour, and a line that glides below the chosen one.
+    static void paintPrimaryTabs(QTabBar *bar) {
+        if (bar->count() == 0) return;
+        Animator *animator = Animator::of(bar);
+        QPainter painter(bar);
+        painter.setRenderHint(QPainter::Antialiasing);
+        QFont font = bar->font();
+        font.setWeight(QFont::Medium);
+        const QFontMetrics metrics(font);
+        const QColor content = (*theme())("primary");
+        painter.fillRect(QRectF(0, bar->height() - 1, bar->width(), 1), (*theme())("outline_variant"));
+        const auto line = [bar, &metrics](int index) {
+            const QRectF tab(bar->tabRect(qBound(0, index, bar->count() - 1)));
+            const qreal width = qMin<qreal>(tab.width() - 16, metrics.horizontalAdvance(withoutShortcut(bar->tabText(qBound(0, index, bar->count() - 1)))));
+            return QRectF(tab.center().x() - width / 2, bar->height() - 3, width, 3);
+        };
+        for (int index = 0; index < bar->count(); ++index) {
+            const QRectF tab = bar->tabRect(index);
+            const QPainterPath shape = roundedRect(tab.adjusted(0, 0, 0, -1), dolphinSpace, dolphinSpace, 0, 0);
+            animator->paintState(painter, shape, content, tab.contains(animator->pointer), index);
+            if (index == bar->currentIndex() && bar->hasFocus() && animator->keyboardFocus) drawFocus(painter, roundedRect(tab.adjusted(2, 2, -2, -4), dolphinSpace));
+            painter.setFont(font);
+            painter.setPen(content);
+            painter.drawText(tab, Qt::AlignCenter, metrics.elidedText(withoutShortcut(bar->tabText(index)), Qt::ElideRight, int(tab.width()) - 16));
+        }
+        const qreal chosen = qBound(0.0, animator->to("chosen", bar->currentIndex(), enter), bar->count() - 1.0); // between two tabs while it moves
+        const QRectF from = line(int(chosen)), to = line(int(chosen) + 1);
+        const qreal part = chosen - int(chosen);
+        painter.fillPath(roundedRect(QRectF(from.left() + (to.left() - from.left()) * part, from.top(), from.width() + (to.width() - from.width()) * part, from.height()), 3, 3, 0, 0), content);
+    }
+
+    /// How full the drive is: the text as the other values, with a thin bar below it.
+    static void paintSpace(QWidget *space) {
+        QPainter painter(space);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen((*theme())("on_surface"));
+        const QRectF text(0, 7, space->width(), space->fontMetrics().height());
+        painter.drawText(text, (space->isRightToLeft() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignAbsolute | Qt::AlignVCenter, space->property("text").toString());
+        const QRectF track(0, text.bottom() + 8, space->width(), 4);
+        painter.fillPath(roundedRect(track, 2), (*theme())("secondary_container"));
+        const qreal used = track.width() * qBound(0, space->property("value").toInt(), 100) / 100;
+        if (used >= 4) painter.fillPath(roundedRect(mirrored(space, QRectF(0, track.top(), used, 4)), 2), (*theme())("primary"));
+    }
+
+    static bool isLanguageWindow(const QWidget *widget) { return widget->inherits("KDEPrivate::KSwitchLanguageDialog"); }
+
+    /// Ark's window for its language: every language is a Material 3 select, a field with its name on the outline. KDE has a
+    /// name beside a button, and makes them again for every fallback language.
+    static void arrangeLanguages(QWidget *window) {
+        if (!window->layout()) return;
+        window->layout()->setContentsMargins(24, 24, 24, 24);
+        window->layout()->setSpacing(16);
+        for (auto *actions : window->findChildren<QDialogButtonBox *>())
+            if (QPushButton *ok = actions->button(QDialogButtonBox::Ok)) ok->setProperty("katerialMain", true);
+        for (auto *grid : window->findChildren<QGridLayout *>()) {
+            grid->setSpacing(dolphinSpace);
+            if (auto *row = qobject_cast<QBoxLayout *>(grid->parent())) row->setStretch(row->indexOf(static_cast<QLayoutItem *>(grid)), 1); // instead of the empty space beside it
+            for (int i = 0; i < grid->count(); ++i) {
+                QWidget *language = grid->itemAt(i)->widget();
+                auto *button = language && language->inherits("KLanguageButton") ? language->findChild<QPushButton *>() : nullptr;
+                if (!button || button->property("katerialSelect").toBool()) continue;
+                int row, column, rows, columns;
+                grid->getItemPosition(i, &row, &column, &rows, &columns);
+                const auto beside = [grid, row](int column) { const QLayoutItem *item = column < 0 ? nullptr : grid->itemAtPosition(row, column); return item ? item->widget() : nullptr; };
+                auto *name = qobject_cast<QLabel *>(beside(column - 1));
+                if (!name) continue;
+                button->setProperty("katerialSelect", true);
+                button->setAccessibleName(withoutShortcut(withoutColon(name->text())));
+                button->setMinimumHeight(selectHeight);
+                name->hide();
+                for (int other = 0; other < grid->columnCount(); ++other) grid->setColumnStretch(other, other == column); // as wide as the window
+                grid->setAlignment(language, {});
+                for (QWidget *wide : { language, static_cast<QWidget *>(button) }) wide->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+                if (auto *remove = qobject_cast<QPushButton *>(beside(column + columns))) { // beside the box, which starts below the name
+                    remove->setFlat(true);
+                    remove->setFixedHeight(selectHeight - fieldTop);
+                    grid->setAlignment(remove, Qt::AlignBottom);
+                }
+            }
+        }
+        for (auto *add : window->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly)) // less important than Cancel and OK: a text button
+            if (add->icon().isNull() && !add->isFlat()) add->setFlat(true), add->setIcon(QIcon::fromTheme("list-add"));
+    }
+
+    /// A select, drawn as paintField. A button always has a value, so its name always rests on the outline.
+    static void paintSelect(QPushButton *button) {
+        Animator *animator = Animator::of(button);
+        const bool active = button->hasFocus() || button->isDown();
+        const qreal focus = animator->to("focus", active ? 1 : 0, effects), radius = animator->to("radius", active ? fieldFocusRadius : fieldRadius, spatial);
+        const qreal width = 1 + focus;
+        const QString name = button->accessibleName();
+        const QRectF box = QRectF(button->rect()).adjusted(0, fieldTop, 0, 0);
+        QFont font = button->font();
+        QPainter painter(button);
+        painter.setRenderHint(QPainter::Antialiasing);
+        font.setPixelSize(fieldLabelSize);
+        painter.save();
+        painter.setClipRegion(QRegion(button->rect()) - mirrored(button, QRectF(fieldTextStart - fieldLabelGap, 0, qRound(QFontMetricsF(font).horizontalAdvance(name)) + 2 * fieldLabelGap, 2 * fieldTop)).toRect());
+        painter.strokePath(roundedRect(box.adjusted(width / 2, width / 2, -width / 2, -width / 2), radius),
+                           QPen(mix((*theme())(button->underMouse() ? "on_surface" : "outline"), (*theme())("primary"), focus), width));
+        painter.restore();
+        painter.setFont(font);
+        painter.setPen(mix((*theme())("on_surface_variant"), (*theme())("primary"), focus));
+        painter.drawText(mirrored(button, QRectF(fieldTextStart, fieldTop - 12, box.width(), 24)), Qt::AlignLeft | Qt::AlignVCenter, name);
+        painter.setFont(button->font());
+        painter.setPen((*theme())("on_surface"));
+        const QRectF value = mirrored(button, box.adjusted(fieldTextStart, 0, -44, 0));
+        painter.drawText(value, Qt::AlignLeft | Qt::AlignVCenter, button->fontMetrics().elidedText(withoutShortcut(button->text()), Qt::ElideRight, int(value.width())));
+        drawSymbol(painter, mirrored(button, QRectF(box.right() - 36, box.top(), 24, box.height())), "keyboard_arrow_down", 24, (*theme())("on_surface_variant"));
+    }
+
+    static void arrangePages(QListView *pages) {
+        if (dynamic_cast<PageTiles *>(pages->itemDelegate())) return;
+        pages->setItemDelegate(new PageTiles(pages));
+        pages->setSpacing(4);
+        int width = 0;
+        for (int row = 0; pages->model() && row < pages->model()->rowCount(); ++row) width = qMax(width, pages->sizeHintForIndex(pages->model()->index(row, 0)).width());
+        pages->setFixedWidth(width + 2 * (4 + groupSpace)); // KDE made it as wide as its own tiles
     }
 
     /// Where a button in Dolphin's toolbar has its text: Dolphin hides it on less important buttons.
@@ -667,6 +1324,9 @@ private:
             combo->setAccessibleName(withoutShortcut(withoutColon(label->text())));
             combo->setAttribute(Qt::WA_Hover);
             label->hide();
+            if (label->property("katerialKey").toBool()) continue;
+            label->setProperty("katerialKey", true); // a hidden label loses its shortcut, such as Alt+N
+            connect(new QShortcut(QKeySequence::mnemonic(label->text()), combo), &QShortcut::activated, combo, [combo] { combo->setFocus(Qt::ShortcutFocusReason); });
         }
         form->setHorizontalSpacing(0);
     }
@@ -832,6 +1492,7 @@ private:
         area->setFrameShape(QFrame::NoFrame);
         tabs->removeTab(index);
         area->setWidget(page);
+        area->setMinimumWidth(page->minimumSizeHint().width() + 16); // it can't scroll sideways: the scrollbar and its space
         tabs->insertTab(index, area, icon, name);
         tabs->setCurrentIndex(current);
         page->show();
@@ -930,13 +1591,13 @@ private:
             const QPointer<QWidget> last = settledPage;
             settledPage = next;
             if (!stack || !last || last == next || !tabs->isVisible()) return;
-            new PageTransition(stack, last, next, index > tabs->indexOf(last) ? 1 : -1);
+            new PageTransition(stack, last, next, index > tabs->indexOf(last) ? 1 : -1, (*theme())(isProperties(tabs->window()) ? "surface_container_high" : "background"));
         });
     }
 
     /// Shows icons only when the labels do not fit; the labels become tooltips.
     static void fitTabs(QTabWidget *tabs) {
-        if (tabs->inherits("DolphinTabWidget")) return; // its tabs shrink and scroll, and would all have the same icon
+        if (tabs->inherits("DolphinTabWidget") || isProperties(tabs->window())) return; // its tabs shrink and scroll, and would all have the same icon
         QTabBar *bar = tabs->tabBar();
         int needed = 2 * groupPadding;
         for (int index = 0; index < bar->count(); ++index)
@@ -1007,8 +1668,9 @@ private:
         if (widget->objectName() == "connectionName") return paintField(static_cast<QLineEdit *>(widget)), false; // Qt adds the text
         if (widget->property("katerialStatus").toBool()) return paintStatus(widget), true;
         if (widget->property("katerialForm").toBool()) return paintForm(widget), true;
+        if (widget->inherits("KCapacityBar")) return paintSpace(widget), true;
         if (widget->inherits("CustomTitle")) return true; // only draws a line under the title
-        if (auto *bar = qobject_cast<QTabBar *>(widget)) return paintTabs(bar), true;
+        if (auto *bar = qobject_cast<QTabBar *>(widget)) return isProperties(bar->window()) ? paintPrimaryTabs(bar) : paintTabs(bar), true;
         if (auto *slider = qobject_cast<QSlider *>(widget)) return paintSlider(slider), true;
         if (isSelectionButton(widget)) return paintToolbarButton(static_cast<QToolButton *>(widget)), true;
         if (auto *button = qobject_cast<QToolButton *>(widget)) return paintButton(button);
@@ -1019,9 +1681,148 @@ private:
         if (auto *meter = qobject_cast<QProgressBar *>(widget)) return paintMeter(meter), true;
         if (auto *label = qobject_cast<QLabel *>(widget))
             return label->objectName() == "iconImage" ? paintIcon(label) : paintName(label);
+        if (auto *menu = qobject_cast<QMenu *>(widget)) return hasCardMenus() && paintMenu(menu);
         if (cardOf(widget) == widget) return paintCard(widget), true;
         if (widget->inherits("QComboBoxPrivateContainer")) return paintPopup(widget), true;
         return false;
+    }
+
+    /// The open menu with the entry that opened this one, if there is one.
+    static QMenu *parentMenu(const QMenu *menu) {
+        for (QObject *owner : menu->menuAction()->associatedObjects())
+            if (auto *parent = qobject_cast<QMenu *>(owner); parent && parent->isVisible()) return parent;
+        return nullptr;
+    }
+
+    /// Qt opens a submenu at the entry of its parent, over the edge. See-through sides leave a gap between the two. This also works
+    /// on Wayland, where the desktop chooses the place and may refuse a menu that does not touch its parent.
+    static void spaceSubmenu(QMenu *menu) {
+        const int side = parentMenu(menu) ? menuSpace + submenuGap : 0;
+        if (menu->contentsMargins().left() == side) return;
+        menu->setContentsMargins(side, 0, side, 0);
+        QEvent change(QEvent::FontChange); // makes Qt place the entries again
+        QCoreApplication::sendEvent(menu, &change);
+    }
+
+    /// A long menu, such as the folders of the path, gets lower rows when it fits on the screen with them. Otherwise Qt would put
+    /// only its last entries in a second column.
+    static void fitMenu(QMenu *menu) {
+        static constexpr int normal = 10, separator = 14; // see theme.qss.in
+        int rows = 0, lines = 0;
+        for (const QAction *action : menu->actions())
+            if (action->isVisible()) ++(action->isSeparator() ? lines : rows);
+        const int room = menu->screen()->availableGeometry().height() - 2 * dialogSpace - lines * separator;
+        int padding = normal;
+        for (int less : { normal, 7, 4 })
+            if (rows * (menu->fontMetrics().height() + 2 * less) <= room) {
+                padding = less;
+                break;
+            }
+        const QString sheet = padding == normal ? QString() : QString("QMenu::item { padding: %1px 36px %1px 44px; }").arg(padding);
+        if (menu->styleSheet() != sheet) menu->setStyleSheet(sheet);
+    }
+
+    /// KDE fills "More" and its submenus with copies that have no name in the code. The original has the same text.
+    static void nameCopies(const QMenu *menu) {
+        QHash<QString, QAction *> unnamed;
+        for (QAction *action : menu->actions())
+            if (action->menu() && action->icon().isNull() && action->objectName().isEmpty()) unnamed.insert(action->text(), action);
+        if (unnamed.isEmpty()) return;
+        for (const QWidget *widget : QApplication::allWidgets())
+            for (const QAction *action : widget->actions())
+                if (QAction *copy = unnamed.value(action->text()); copy && menuSymbols.contains(action->objectName())) copy->setProperty("katerialOriginal", action->objectName());
+    }
+
+    /// The icon of an entry. A submenu without one gets that of its first entry, such as a drive for "Devices".
+    static QIcon menuIconOf(const QAction *action) {
+        if (!action->icon().isNull()) return action->isIconVisibleInMenu() ? action->icon() : QIcon();
+        return action->menu() && !action->menu()->isEmpty() ? action->menu()->actions().constFirst()->icon() : QIcon();
+    }
+
+    /// A picture that belongs to the entry, such as the colours of a colour scheme. Other icons have a name.
+    static bool hasPicture(const QAction *action) { return !action->icon().isNull() && action->icon().name().isEmpty() && action->isIconVisibleInMenu(); }
+
+    /// The symbol of an entry that can be on or off, or that has no icon.
+    static QString menuSymbol(const QMenu *menu, const QAction *action, const QStyleOptionMenuItem &option) {
+        if (hasPicture(action)) return menuSymbols.value(action->objectName());
+        if (option.checkType == QStyleOptionMenuItem::Exclusive) return option.checked ? "radio_button_checked" : "radio_button_unchecked";
+        if (option.checkType == QStyleOptionMenuItem::NonExclusive) return option.checked ? "check_box" : "check_box_outline_blank";
+        if (action->icon().name() == "none") return "draft"; // Dolphin: a new empty file
+        if (action->icon().name() == "emblem-symbolic-link") return "link"; // the icon is made for the corner of a file
+        if (!action->icon().isNull() && action->isIconVisibleInMenu()) return {};
+        if (menu->inherits("KDEPrivate::KUrlNavigatorMenu")) return action->menu() ? "more_horiz" : "folder"; // the folders of the path
+        if (menu->menuAction()->objectName() == "ark_file_open_recent") return action->isEnabled() ? "folder_zip" : "block";
+        const QString original = action->property("katerialOriginal").toString(); // see nameCopies
+        return menuSymbols.value(original.isEmpty() ? action->objectName() : original);
+    }
+
+    /// Every group of entries is a card, as in Material 3 Expressive, so no lines are needed. Icons, names, shortcuts and arrows
+    /// are lined up. A menu that is too high for the screen gets more columns. Qt paints one that scrolls, as it adds arrows for that.
+    static bool paintMenu(QMenu *menu) {
+        struct Entry { QAction *action; QRect rect; };
+        QList<QList<Entry>> groups(1);
+        int leftmost = menu->width(), rightmost = 0;
+        const auto isBeside = [](const QList<Entry> &a, const QList<Entry> &b) { return a.last().rect.left() != b.first().rect.left(); };
+        for (QAction *action : menu->actions()) {
+            const QRect rect = menu->actionGeometry(action);
+            if (!action->isVisible() || rect.isEmpty()) continue;
+            if (rect.top() < 0 || rect.bottom() >= menu->height()) return false;
+            leftmost = qMin(leftmost, rect.left()), rightmost = qMax(rightmost, rect.right());
+            if (!groups.last().isEmpty() && groups.last().last().rect.left() != rect.left()) groups.append(QList<Entry>());
+            if (!action->isSeparator()) groups.last().append({ action, rect });
+            else if (!groups.last().isEmpty()) groups.append(QList<Entry>());
+        }
+        if (groups.last().isEmpty()) groups.removeLast();
+
+        struct Options : QMenu { using QMenu::initStyleOption; }; // the text with its shortcut, as Qt shows it
+        Animator *animator = Animator::of(menu);
+        const bool submenu = parentMenu(menu); // lighter, to stand out where it has to cover another menu
+        const int side = menu->contentsMargins().left(); // see spaceSubmenu
+        const bool mirror = menu->isRightToLeft(), showsKeys = QGuiApplication::queryKeyboardModifiers().testFlag(Qt::AltModifier);
+        const int textFlags = Qt::AlignVCenter | (showsKeys ? Qt::TextShowMnemonic : Qt::TextHideMnemonic);
+        QPainter painter(menu);
+        painter.setRenderHint(QPainter::Antialiasing);
+        for (int group = 0; group < groups.size(); ++group) {
+            const bool first = group == 0 || isBeside(groups[group - 1], groups[group]), last = group == groups.size() - 1 || isBeside(groups[group], groups[group + 1]);
+            const QRect column = groups[group].first().rect;
+            const int left = column.left() == leftmost ? side : column.left() - menuGap, right = column.right() == rightmost ? menu->width() - side : column.right() + 1 + menuGap;
+            const qreal top = first ? 0 : (groups[group - 1].last().rect.bottom() + 1 + groups[group].first().rect.top() + menuGap) / 2.0;
+            const qreal bottom = last ? menu->height() : (groups[group].last().rect.bottom() + 1 + groups[group + 1].first().rect.top() - menuGap) / 2.0;
+            const qreal above = first ? menuRadius : innerRadius, below = last ? menuRadius : innerRadius;
+            painter.setOpacity(1);
+            painter.fillPath(roundedRect(QRectF(left, top, right - left, bottom - top), above, above, below, below), (*theme())(submenu ? "surface_container_highest" : "surface_container_high"));
+
+            for (const auto &[action, rect] : std::as_const(groups[group])) {
+                if (menu->childAt(rect.center())) continue; // a widget, such as the colours for a folder, paints itself
+                QStyleOptionMenuItem option;
+                (menu->*(&Options::initStyleOption))(&option, action);
+                const bool enabled = action->isEnabled(), selected = enabled && option.state.testFlag(State_Selected);
+                const qreal on = animator->to(QString("entry %1 %2").arg(rect.left()).arg(rect.top()), selected ? 1 : 0, effects);
+                const auto place = [rect = QRectF(rect), mirror](qreal left, qreal width) { // from the side where reading starts
+                    return QRectF(mirror ? rect.right() - left - width : rect.left() + left, rect.top(), width, rect.height());
+                };
+                const QColor name = mix((*theme())("on_surface"), (*theme())("on_secondary_container"), on);
+                const QColor detail = mix((*theme())("on_surface_variant"), (*theme())("on_secondary_container"), on);
+                painter.setOpacity(on);
+                painter.fillPath(roundedRect(rect, menuRadius - menuSpace), (*theme())("secondary_container"));
+                painter.setOpacity(enabled ? 1 : 0.38);
+
+                const QRectF icon = place(menuIconStart, menuIcon);
+                if (const QString symbol = menuSymbol(menu, action, option); !symbol.isEmpty()) drawSymbol(painter, icon, symbol, menuIcon, detail, option.checked);
+                else if (const QIcon own = menuIconOf(action); !own.isNull()) drawIcon(painter, QRectF(icon.left(), icon.center().y() - menuIcon / 2.0, menuIcon, menuIcon), own, detail);
+
+                const bool opens = action->menu();
+                const qreal end = opens ? 36 : menuTextEnd, width = rect.width() - menuTextStart - end;
+                painter.setFont(option.font);
+                painter.setPen(name);
+                painter.drawText(place(menuTextStart, width), textFlags | Qt::AlignLeft, option.text.section('\t', 0, 0));
+                painter.setPen(detail);
+                painter.drawText(place(menuTextStart, width), textFlags | Qt::AlignRight, option.text.section('\t', 1));
+                if (option.checked && hasPicture(action)) drawSymbol(painter, place(rect.width() - 30, 20), "check", 20, detail);
+                if (opens) drawSymbol(painter, place(rect.width() - 30, 20), mirror ? "chevron_left" : "chevron_right", 20, detail);
+            }
+        }
+        return true;
     }
 
     // One card behind a page's loose settings.
@@ -1178,6 +1979,28 @@ private:
         painter->restore();
     }
 
+    // Ark: a message above the files or below the comment, as a card in the colour of its kind.
+    static void paintMessage(QWidget *message) {
+        static constexpr const char *fills[] { "primary_container", "secondary_container", "tertiary_container", "error_container" }; // in the order of KMessageWidget::MessageType
+        QPainter painter(message);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.fillPath(roundedRect(message->rect(), 12), (*theme())(fills[qBound(0, message->property("messageType").toInt(), 3)]));
+    }
+
+    // Ark: the tick boxes in its list of plugins (in Dolphin in its list of menu entries) and in the title of "Extraction into subfolder".
+    static void paintTick(const QStyleOption *option, QPainter *painter) {
+        const bool on = option->state.testFlag(State_On);
+        QRectF box(0, 0, 16, 16);
+        box.moveCenter(QRectF(option->rect).center());
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        const QPainterPath shape = roundedRect(box.adjusted(1, 1, -1, -1), 3);
+        if (on) painter->fillPath(shape, (*theme())("primary"));
+        painter->strokePath(shape, QPen((*theme())(on ? "primary" : "on_surface_variant"), 2));
+        if (on) drawSymbol(*painter, box, "check", 14, (*theme())("on_primary"));
+        painter->restore();
+    }
+
     static void paintTabClose(const QStyleOption *option, QPainter *painter) {
         QRectF circle(0, 0, 24, 24);
         circle.moveCenter(QRectF(option->rect).center() - QPointF(0, dolphinSpace / 2.0)); // the space below the tabs is part of them
@@ -1237,10 +2060,10 @@ private:
         const auto *entry = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
         if (!entry) return;
         painter->save();
-        drawIcon(*painter, mirrored(row, QRectF(1, row->height() / 2.0 - 8, 16, 16)), entry->icon, (*theme())("on_surface"));
+        drawIcon(*painter, mirrored(row, QRectF(menuIconStart, (row->height() - menuIcon) / 2.0, menuIcon, menuIcon)), entry->icon, (*theme())("on_surface"));
         painter->setFont(row->parentWidget()->font());
         painter->setPen((*theme())("on_surface"));
-        painter->drawText(mirrored(row, QRectF(35, 0, row->width() - 35, row->height())), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, entry->text);
+        painter->drawText(mirrored(row, QRectF(menuTextStart, 0, row->width() - menuTextStart, row->height())), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, entry->text);
         painter->restore();
     }
 
@@ -1264,9 +2087,11 @@ private:
 
     // Pills that square off while pressed. The default button is filled, flat ones are Material text buttons.
     static void paintPushButton(QPushButton *button) {
+        if (button->property("katerialSelect").toBool()) return paintSelect(button);
         Animator *animator = Animator::of(button);
         const QRectF rect(button->rect());
-        const bool filled = button->isChecked() || (button->isDefault() && !button->isFlat()) || button->property("katerialMain").toBool();
+        const bool chooses = inArk() && isLanguageWindow(button->window()); // there OK is the main one, not the one with the focus
+        const bool filled = button->isChecked() || (button->isDefault() && !button->isFlat() && !chooses) || button->property("katerialMain").toBool();
         const qreal on = animator->to("on", button->isEnabled() && filled ? 1 : 0, effects);
         const qreal radius = animator->to("radius", button->isDown() ? 10 : rect.height() / 2, spatial);
         const QPainterPath shape = roundedRect(rect, radius);
@@ -1277,7 +2102,7 @@ private:
         if (!button->isEnabled()) painter.setOpacity(0.4);
         if (!button->isFlat() || on > 0) painter.fillPath(shape, mix((*theme())("surface_container_highest"), (*theme())("primary"), on));
         animator->paintState(painter, shape, content, button->isEnabled() && button->underMouse());
-        const bool usesEnter = button->isFlat() && button->isDefault(); // pressed by the Enter key, though not filled
+        const bool usesEnter = button->isFlat() && button->isDefault() && !chooses && !isProperties(button->window()); // pressed by the Enter key, though not filled
         if ((button->hasFocus() && animator->keyboardFocus) || usesEnter) drawFocus(painter, roundedRect(rect.adjusted(1, 1, -1, -1), radius));
 
         const QString text = button->text();
@@ -1318,10 +2143,30 @@ private:
     }
 
     // Toggles morph from a circle to a rounded square. Buttons with no known role keep Qt's look.
+    /// Dolphin: the three buttons beside "Zoom" in the view menu.
+    static bool isZoomButton(const QToolButton *button) {
+        const QWidget *row = button->parentWidget();
+        return inDolphin() && row && !row->isWindow() && qobject_cast<QMenu *>(row->parentWidget());
+    }
+
+    static void paintZoomButton(QToolButton *button) {
+        const bool hovered = button->isEnabled() && (button->underMouse() || button->hasFocus());
+        QPainter painter(button);
+        painter.setRenderHint(QPainter::Antialiasing);
+        if (hovered) painter.fillPath(roundedRect(button->rect(), 8), (*theme())("secondary_container"));
+        painter.setOpacity(button->isEnabled() ? 1 : 0.38);
+        const QRectF place((button->width() - menuIcon) / 2.0, (button->height() - menuIcon) / 2.0, menuIcon, menuIcon);
+        const QColor content = (*theme())(hovered ? "on_secondary_container" : "on_surface_variant");
+        const QString symbol = button->defaultAction() ? menuSymbols.value(button->defaultAction()->objectName()) : QString();
+        if (symbol.isEmpty()) drawIcon(painter, place, button->icon(), content);
+        else drawSymbol(painter, place, symbol, menuIcon, content);
+    }
+
     static bool paintButton(QToolButton *button) {
         const QString name = button->objectName();
         if (qobject_cast<QToolBar *>(button->parentWidget()) && fileDialogOf(button)) return paintToolbarButton(button), true;
         if (isMainToolbar(button->parentWidget()) && toolButtonText(button) != "under") return paintToolbarButton(button), true;
+        if (isZoomButton(button)) return paintZoomButton(button), true;
         if (!cardOf(button)) return false;
         const bool isMute = name == "muteToggleButton", isLock = name == "lockToggleButton";
         const bool isDefault = name == "defaultToggleButton", isDevice = name == "deviceButton";
@@ -1386,7 +2231,7 @@ private:
         // Connected buttons: square-ish where they meet, and the chosen one morphs to a full circle.
         const qreal left = (hasNeighbour(button, -1) ? innerRadius : full) * (1 - on) + full * on;
         const qreal right = (hasNeighbour(button, 1) ? innerRadius : full) * (1 - on) + full * on;
-        const qreal radius = animator->to("radius", button->isDown() ? 8 : button->isChecked() ? 12 : full, spatial);
+        const qreal radius = animator->to("radius", button->isDown() ? 8 : button->isChecked() ? 12 : !inDialog && inArk() ? arkRadius : full, spatial);
         const bool mirror = button->isRightToLeft();
         const QPainterPath shape = chip ? roundedRect(rect, mirror ? right : left, mirror ? left : right, mirror ? left : right, mirror ? right : left)
                                         : roundedRect(rect, radius);
@@ -1417,7 +2262,11 @@ private:
         if (hasIcon) drawIcon(painter, mirrored(button, QRectF(12, rect.center().y() - 10, 20, 20)), button->icon(), content);
         painter.setFont(button->font());
         painter.setPen(content);
-        painter.drawText(mirrored(button, rect.adjusted(hasIcon ? 40 : 16, 0, 0, 0)), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, button->text());
+        QString text = button->text();
+        const qreal start = hasIcon ? 40 : 16, room = rect.width() - start - (hasArrow ? arrow.width() : 8);
+        if (inArk() && button->fontMetrics().size(Qt::TextHideMnemonic, text).width() > room) // Qt squeezes buttons before it hides the last one
+            text = button->fontMetrics().elidedText(text, Qt::ElideRight, int(room), Qt::TextHideMnemonic);
+        painter.drawText(mirrored(button, rect.adjusted(start, 0, 0, 0)), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, text);
     }
 
     // File dialog: folders in the path are connected chips, and the open folder is filled. Rounder corners
@@ -1549,6 +2398,13 @@ private:
         mirrorAll(meter, painter);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.fillPath(roundedRect(rect, 2), (*theme())("surface_container_highest"));
+        if (inArk() && meter->maximum() == meter->minimum()) { // busy, for an unknown time: a part of the bar moves along
+            const qreal passed = animationFactor() > 0 ? QDateTime::currentMSecsSinceEpoch() % 1600 / 1600.0 : 0.5, length = rect.width() * 0.3;
+            painter.setClipRect(rect);
+            painter.fillPath(roundedRect(QRectF((rect.width() + length) * passed - length, rect.top(), length, 4), 2), (*theme())("tertiary"));
+            if (animationFactor() > 0) QTimer::singleShot(16, meter, qOverload<>(&QWidget::update));
+            return;
+        }
         if (level > 0.005)
             painter.fillPath(roundedRect(QRectF(0, rect.top(), qMax(4.0, rect.width() * level), 4), 2), (*theme())("tertiary"));
     }

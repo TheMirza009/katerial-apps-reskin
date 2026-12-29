@@ -1,0 +1,37 @@
+/* Dolphin only: added after shared/theme.qss.in, where the rest of its look is, as other apps open its parts too. */
+
+/* MENUS: painted by paintMenu in style/katerial.cpp. The padding is its columns; the height of a line is the space between two groups. */
+QMenu::item { padding: 10px 36px 10px 44px; }
+QMenu::icon { width: 0; }
+QMenu::separator { background: transparent; height: 14px; margin: 0; }
+
+/* SETTINGS: the tiles in the sidebar are painted by PageTiles in style/katerial.cpp */
+KPageWidget > QFrame[frameShape="4"] { border: none; background: transparent; color: transparent; }
+QWidget[objectName="KPageView::Search"] QLineEdit { padding: 7px 0; font-size: 12px; }
+
+/* PROPERTIES: as in Wayfinder, see arrangeProperties in style/katerial.cpp */
+KPropertiesDialog { background: @surface_container_high@; }
+KPropertiesDialog QTabWidget, KPropertiesDialog QStackedWidget, KPropertiesDialog QScrollArea, KPropertiesDialog QScrollArea > QWidget, KPropertiesDialog QScrollArea > QWidget > QWidget { background: transparent; }
+KPropertiesDialog #katerialHeadline { font-size: 24px; }
+KPropertiesDialog QTabWidget::pane { padding-top: 0; }
+KPropertiesDialog QTabBar::tab, KPropertiesDialog QTabBar::tab:first, KPropertiesDialog QTabBar::tab:last { padding: 14px 12px; margin: 0; }
+KPropertiesDialog QPushButton { padding: 6px 14px; min-height: 20px; }
+KPropertiesDialog KSeparator { border: none; background: @outline_variant@; max-height: 1px; margin: 4px 0; }
+KPropertiesDialog QLabel[katerialName="true"] { color: @on_surface_variant@; }
+KPropertiesDialog QLineEdit, KPropertiesDialog QPlainTextEdit, #katerialPath { background: @surface_container_low@; border: 1px solid @outline_variant@; border-radius: 8px; }
+KPropertiesDialog QLineEdit { padding: 7px 12px; }
+KPropertiesDialog QLineEdit:focus, KPropertiesDialog QPlainTextEdit:focus { border: 2px solid @primary@; }
+KPropertiesDialog QLineEdit:focus { padding: 6px 11px; }
+KPropertiesDialog QGroupBox { background: transparent; border-radius: 0; padding: 4px 0; margin-top: 30px; }
+KPropertiesDialog QGroupBox::title { left: 0; }
+#KFilePropsPluginWidget QLabel, KPropertiesDialog Baloo--FileMetaDataWidget QLabel { padding: 7px 0; }
+#KFilePropsPluginWidget #locationLabel_Left { font-size: 12px; padding: 4px 0; }
+#KFilePropsPluginWidget #locationLabel { font-family: monospace; font-size: 12px; padding: 0; }
+#katerialPath QToolButton { background: transparent; border-radius: 20px; padding: 0; min-width: 40px; max-width: 40px; min-height: 40px; max-height: 40px; }
+#katerialPath QToolButton:hover { background: @surface_container_highest@; }
+
+/* INFORMATION PANEL: its rows are as in Properties, see arrangeDetails in style/katerial.cpp */
+InformationPanel QLabel[katerialName="true"] { color: @on_surface_variant@; }
+InformationPanel Baloo--FileMetaDataWidget QLabel { padding: 4px 0; }
+InformationPanel QPlainTextEdit { background: transparent; border: 1px solid @outline_variant@; border-radius: 8px; }
+InformationPanel QPlainTextEdit:focus { border: 2px solid @primary@; }

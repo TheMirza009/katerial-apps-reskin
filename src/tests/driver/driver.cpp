@@ -6,6 +6,8 @@
 //                           wheel X Y DELTA | key NAME | type TEXT | choose NAME | shot FILE | tree | quit
 //                           ready : waits for the window, prints how long it took since KATERIAL_TEST_BEGIN | memory
 //                           choose : clicks the button, switch or list entry with that name
+//                           action NAME : runs a menu entry by the name in the app's code, without opening the menu
+//                           menus : prints every menu with its entries: name in the code, text, icon, and whether it can be on
 // X Y count from the corner of the picture, title bar included.
 #include <QAccessible>
 #include <QGenericPlugin>
@@ -19,6 +21,7 @@
 #include <QApplication>
 #include <QFormLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QWindow>
 #include <qpa/qwindowsysteminterface.h>
 
@@ -101,6 +104,21 @@ private:
                 const QPoint at = window()->mapFromGlobal(place.center()) + QPoint(frame.left(), frame.top());
                 steps.prepend(QString("click %1 %2").arg(at.x()).arg(at.y()));
             }
+        } else if (verb == "action") { // a menu entry by the name in its code, as menus cannot be opened everywhere
+            QAction *action = nullptr;
+            for (const QWidget *widget : QApplication::allWidgets())
+                for (QAction *entry : widget->actions()) if (entry->objectName() == words.value(1)) action = entry;
+            if (action) QTimer::singleShot(0, action, &QAction::trigger); // it may wait for a window to close
+            else qWarning("driver: found no %s", qPrintable(words.value(1)));
+        } else if (verb == "menus") {
+            for (QWidget *widget : QApplication::allWidgets())
+                if (auto *menu = qobject_cast<QMenu *>(widget)) emit menu->aboutToShow(); // apps fill some of them now
+            for (const QWidget *widget : QApplication::allWidgets())
+                if (const auto *menu = qobject_cast<const QMenu *>(widget))
+                    for (const QAction *entry : menu->actions())
+                        if (entry->isVisible() && !entry->isSeparator())
+                            qWarning("menu: %s > #%s%s \"%s\" icon:%s%s", qPrintable(menu->title()), qPrintable(entry->objectName()), entry->menu() ? qPrintable(" opens #" + entry->menu()->objectName()) : "", qPrintable(entry->text()),
+                                     entry->icon().isNull() ? "NONE" : qPrintable(entry->icon().name()), entry->isCheckable() ? entry->isChecked() ? " on" : " off" : "");
         } else if (verb == "wheel") {
             const QPointF at = point(words);
             QWindowSystemInterface::handleWheelEvent(window(), at, window()->mapToGlobal(at), {}, { 0, words.value(3).toInt() });

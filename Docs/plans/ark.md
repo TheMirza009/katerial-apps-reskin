@@ -1,6 +1,28 @@
 # Ark skin
 
-Status: **planned.** Written 2026-12-29 for Plasma 6.8.3, KDE Frameworks 6.32 and Qt 6.12. A test of the look was made in a separate copy and the user liked it enough to ask for the real skin. [ark.patch](ark.patch) holds that test.
+Status: **done on 2026-12-29**, in version 0.9.0. Written the same day for Plasma 6.8.3, KDE Frameworks 6.32 and Qt 6.12. It started from a patch with a test of the look, which is now part of the code; the patch itself is only in git (`d31989f`). Below is the plan as it was written.
+
+## What changed after the plan
+
+The user asked for these while trying the skin:
+
+- Menus, also Dolphin's: a Material symbol for each entry, and submenus in a lighter colour, 4px from their menu, without an outline.
+- Ark's settings: the icon of the chosen page fills in, and the highlight glides to it.
+- Dolphin's three dots menu shows the buttons that do not fit.
+- Dolphin's settings look like Ark's, and its Properties window like Wayfinder's.
+- Archives have the colour of the wallpaper instead of grey, and an app that is installed later gets its skin by itself.
+
+## Not tested
+
+- Dragging files out of Ark, renaming, and the question when a file already exists.
+- Ark's own Properties window, "Advanced Options", the open list of languages, and opened dropdown lists.
+- rar archives. Only zip and 7z were compared with the normal Ark.
+- Large fonts outside the main window.
+- Submenus with a real mouse, and submenus that open to the left on a real desktop.
+- Speed: start time and memory were not measured, as the computer was busy (`src/tests/speed.sh` includes Ark now).
+- Other distros, and real Plasma and GNOME sessions.
+
+Open bugs are in the [BUG TRACKER.md](../../BUG%20TRACKER.md): rows 156, 168, 173 and 180.
 
 ## Goal
 

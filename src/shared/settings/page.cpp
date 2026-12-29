@@ -14,7 +14,7 @@
 class Page : public KQuickManagedConfigModule {
     Q_OBJECT
     Q_PROPERTY(Settings *settings MEMBER settings CONSTANT)
-    Q_PROPERTY(QVariantList apps READ apps CONSTANT)
+    Q_PROPERTY(QVariantList apps MEMBER apps CONSTANT)
     Q_PROPERTY(QVariantList basicApps READ basicApps CONSTANT)
     Q_PROPERTY(QString noWallpaper MEMBER noWallpaper CONSTANT)
     Q_PROPERTY(bool installed READ installed CONSTANT)
@@ -33,11 +33,21 @@ public:
 
     void save() override {
         KQuickManagedConfigModule::save();
+        // Which apps were left out on purpose: menu.sh gives others their skin when they are installed later.
+        KConfigGroup choice(settings->sharedConfig(), "Default");
+        QStringList off = choice.readEntry("Off", QStringList());
+        for (const QVariant &app : apps) {
+            const QString id = app.toMap()["id"].toString();
+            off.removeAll(id);
+            if (!settings->apps().contains(id)) off.append(id);
+        }
+        choice.writeEntry("Off", off);
+        choice.sync();
         if (installed()) QProcess::execute("bash", { installedMenu });
     }
 
     /// The installed apps that have a skin: { id, name, icon }.
-    QVariantList apps() const {
+    QVariantList findApps() const {
         QVariantList found;
         const QDir skins(shared + "/../skins");
         for (const QString &id : skins.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -89,6 +99,8 @@ private:
     const QString shared = qEnvironmentVariable("KATERIAL_SHARED");
     const QString installedMenu = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/katerial-reskin/shared/menu.sh";
     const QString noWallpaper = findWallpaper();
+    const int newApps = installed() ? QProcess::execute("bash", { installedMenu, "--if-new" }) : 0; // before the choice is read
+    const QVariantList apps = findApps();
     Settings *const settings;
 };
 

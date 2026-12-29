@@ -1,7 +1,6 @@
 # KDE apps that can get the basic look: their command, and the menu entry with their name and icon.
 # An app that gets a skin of its own in skins/ leaves this list.
 plasma-discover      org.kde.discover
-ark                  org.kde.ark
 kinfocenter          org.kde.kinfocenter
 spectacle            org.kde.spectacle
 konsole              org.kde.konsole

@@ -2,7 +2,7 @@
 
 A Material 3 Expressive look for the KDE and Qt apps you already have, in the colours of your wallpaper.
 
-**Version 0.8.2** · **8 of 16 apps done**
+**Version 0.9.0** · **9 of 16 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -54,7 +54,7 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 7 | Dolphin | Done | `src/skins/dolphin/run.sh` | `dolphin` |
 | 8 | Easy Effects | Later, not a KDE app | | `easyeffects` |
 | 9 | Discover | Planned | | `plasma-discover` |
-| 10 | Ark | Next | | `ark` |
+| 10 | Ark | Done | `src/skins/ark/run.sh` | `ark` |
 | 11 | Info Center | Planned | | `kinfocenter` |
 | 12 | Spectacle | Planned | | `spectacle` |
 | 13 | Haruna | Planned | | `haruna` |
@@ -64,11 +64,11 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 
 The **File Dialog** is KDE's open and save window, the one browsers and other apps show when your desktop uses KDE's dialogs. KDE apps without a skin have it built in, and there it keeps its normal look, as it does everywhere on the Plasma desktop. To see it, run `src/skins/file-dialog/run.sh`.
 
-**Dolphin** shares its settings with your normal Dolphin, such as the view and the panels you choose. Files you open from it open in apps with their usual look.
+**Dolphin** shares its settings with your normal Dolphin, such as the view and the panels you choose. Files you open from it open in apps with their usual look. The same is true for **Ark**.
 
-If you installed the skins earlier, switch on what is new, such as Dolphin and the File Dialog (both 0.8.2), under [Settings](#settings). Applying it closes the file dialogs that browsers have open.
+If you installed the skins earlier, switch on what is new, such as Ark (0.9.0), Dolphin and the File Dialog (both 0.8.2), under [Settings](#settings). Applying it closes the file dialogs that browsers have open.
 
-**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout: Discover, Ark, Info Center, Spectacle, Konsole, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings). It is a small change: if your KDE apps already use the colours of your wallpaper, you mostly see rounder fields, tabs and selections.
+**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout: Discover, Info Center, Spectacle, Konsole, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings). It is a small change: if your KDE apps already use the colours of your wallpaper, you mostly see rounder fields, tabs and selections.
 
 GTK, GNOME and Electron apps cannot be skinned this way.
 
@@ -111,7 +111,7 @@ After installing, System Settings has a Katerial Reskin page under Colours & The
 
 - **Colours:** light, dark or the same as your system, and made from your wallpaper or from a main colour you pick. Open apps change right away.
 - **File icons:** Material icons for files and folders in the skinned apps, or the ones of your own icon theme. Their colours come from the theme, are KDE's own for each file type, or are one colour. Apps change the next time you open them.
-- **Default apps:** choose which apps open with the skin from your normal menu entries, buttons and shortcuts. Turn the switch off to get all normal apps back. System Settings then has KDE's own look, and keeps only this page.
+- **Default apps:** choose which apps open with the skin from your normal menu entries, buttons and shortcuts. Turn the switch off to get all normal apps back. System Settings then has KDE's own look, and keeps only this page. An app from the list that you install later gets its skin by itself, once you open this page or another app with a skin. Apps you switched off stay off.
 - **Other KDE apps:** switch on the basic look, for all of them or only for some.
 
 An app opened in another way, for example by a program that starts it directly, has its normal look. Which file manager a browser opens with "Show in folder" stays as it was.
@@ -120,7 +120,7 @@ For the normal app just once, right-click its menu entry and choose "Open Withou
 
 Your buttons and shortcuts only open the skinned apps when `~/.local/bin` comes first in your `PATH`. The page tells you if it does not. Menu entries and commands that you made yourself are left alone.
 
-You can also run an app's script without installing, such as `src/skins/system-settings/run.sh`, or `src/shared/launch.sh --basic ark` for the basic look. Extra arguments go to the app.
+You can also run an app's script without installing, such as `src/skins/system-settings/run.sh`, or `src/shared/launch.sh --basic kinfocenter` for the basic look. Extra arguments go to the app.
 
 ## Known limits
 

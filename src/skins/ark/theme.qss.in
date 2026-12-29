@@ -1,0 +1,34 @@
+QMainWindow { background: @surface@; }
+QMainWindow > QToolBar { background: transparent; border: none; padding: 0; spacing: 2px; }
+QMainWindow > QToolBar::separator { background: transparent; width: 12px; }
+QMainWindow > QToolBar > QToolButton { background: transparent; min-height: 24px; max-height: 24px; padding: 8px; }
+QMainWindow > QToolBar > QToolButton[katerialParts~="text"] { padding: 8px 15px 8px 14px; }
+QMainWindow > QToolBar > QToolButton[katerialParts~="beside"] { padding: 8px 14px 8px 13px; }
+QMainWindow > QToolBar > QToolButton[katerialParts~="arrow"] { padding-right: 28px; }
+QMainWindow > QToolBar > QToolButton::menu-button { width: 20px; border: none; background: transparent; }
+QMainWindow > QToolBar #qt_toolbar_ext_button { min-width: 40px; max-width: 40px; min-height: 56px; max-height: 56px; padding: 0; }
+QMainWindow::separator { background: transparent; width: 8px; height: 8px; }
+QMainWindow QSplitter::handle { background: transparent; image: none; }
+ArchiveView { background: @surface_container_lowest@; alternate-background-color: @surface_container_lowest@; border-radius: 16px; padding: 8px; }
+ArchiveView::corner { background: transparent; border: none; }
+ArchiveView::item { border-radius: 0; padding: 0 4px; min-height: 36px; }
+ArchiveView::item:hover, ArchiveView::item:selected { background: transparent; }
+ArchiveView QHeaderView { padding: 0; }
+ArchiveView QHeaderView::section { padding: 2px 4px 6px 7px; }
+InfoPanel { background: @surface_container_low@; border-radius: 17px; }
+
+/* NO DIVIDER LINES: space separates */
+QFrame[frameShape="4"], QFrame[frameShape="5"] { border: none; background: transparent; color: transparent; }
+
+/* START PAGE: see WelcomeView in style/katerial.cpp */
+WelcomeView #labelTitle { font-size: 24px; }
+WelcomeView #labelRecentFiles, WelcomeView #labelHelp { font-size: 16px; }
+
+/* WINDOWS */
+#CreateDialog > QLabel, #lblEncMethod, #labelPassword, #labelVerifyPassword, #lblVolumeSize { min-height: 34px; }
+KPageWidget QLineEdit { padding: 7px 0; font-size: 12px; }
+
+/* MENUS: painted by paintMenu in style/katerial.cpp. The padding is its columns; the height of a line is the space between two groups. */
+QMenu::item { padding: 10px 36px 10px 44px; }
+QMenu::icon { width: 0; }
+QMenu::separator { background: transparent; height: 14px; margin: 0; }

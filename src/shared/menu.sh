@@ -5,7 +5,10 @@
 # ~/.local/bin (see command.sh). System Settings always gets them, because without the skin it
 # still has our page (see its normal.sh). A skin with X-Katerial-DBus in its app.desktop also answers that
 # D-Bus service, with its service.sh. Files that are not ours are left alone.
-#   menu.sh [--remove]
+# An app that was installed after the choice gets its skin too, when others have theirs.
+#   menu.sh             makes everything again
+#   menu.sh --if-new    only when an app was installed since the last time
+#   menu.sh --remove
 set -euo pipefail
 shopt -s nullglob
 shared="$(cd "$(dirname "$0")" && pwd)"
@@ -15,6 +18,41 @@ entries="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 commands="$HOME/.local/bin"
 services="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services" # these come before the system's
 mark="X-Katerial-Reskin=true"
+
+# Two apps may open at the same moment.
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/katerial-reskin"
+mkdir -p "$cache"
+exec 8>"$cache/menu.lock"
+flock 8
+
+# ── Apps that were installed since the last time ─────────────────────────────
+
+IFS=: read -ra system <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+# Whether an app that is chosen has what this script makes for it, or something of the user's in its place.
+is_ready() {
+    local command service
+    read -r command _ < <(sed -n 's/^Exec=//p' "$1") || true
+    service="$(sed -n 's/^X-Katerial-DBus=//p' "$1")"
+    [[ -z "$command" || -e "$commands/$command" ]] || return 1
+    [[ -z "$service" ]] || grep -qsxF "Name=$service" "$services"/*.service /dev/null
+}
+
+added="" changed=""
+skinned=" $(chosen Apps) " off=" $(chosen Off) "
+if [[ "${1:-}" != --remove && -n "${skinned// }" ]]; then
+    for file in "$skins"/*/app.desktop; do
+        app="$(basename "$(dirname "$file")")"
+        [[ "$off" != *" $app "* ]] && is_installed "$file" || continue
+        if [[ "$skinned" != *" $app "* ]]; then added+="$app "
+        elif ! is_ready "$file"; then changed=yes; fi # it was removed for a while
+    done
+fi
+if [[ -n "$added" ]]; then
+    skinned+="$added"
+    kwriteconfig6 --file katerialreskinrc --group Default --key Apps "$(tr -s ' ' '\n' <<<"$skinned" | sed '/^$/d' | sort | paste -sd,)"
+fi
+[[ "${1:-}" != --if-new || -n "$added$changed" ]] || exit 0
 
 # ── Take away what an earlier run made ───────────────────────────────────────
 
@@ -46,17 +84,17 @@ restart_services() {
 # ── Make them again ──────────────────────────────────────────────────────────
 
 # Reads a desktop file and writes one that opens a script. If that is the skin, the normal app is
-# in the right-click menu.
+# in the right-click menu. Menus hide it again when that app is removed later (TryExec).
 #   open_with <script> [normal command]
 open_with() {
     local file actions
     file="$(cat)"
     actions="$(sed -n 's/^Actions=//p' <<<"$file" | head -n 1)${2:+without-skin;}"
-    SCRIPT="$1" MARK="$mark" ACTIONS="$actions" awk '
+    SCRIPT="$1" NORMAL="${2:-}" MARK="$mark" ACTIONS="$actions" awk '
         /^(Actions|TryExec|DBusActivatable)=/ { next }
         /^Exec=/ { sub(/^Exec=[^ ]+/, ""); $0 = "Exec=" ENVIRON["SCRIPT"] $0 }
         { print }
-        $0 == "[Desktop Entry]" { print ENVIRON["MARK"]; if (ENVIRON["ACTIONS"]) print "Actions=" ENVIRON["ACTIONS"] }
+        $0 == "[Desktop Entry]" { print ENVIRON["MARK"]; if (ENVIRON["NORMAL"]) print "TryExec=" ENVIRON["NORMAL"]; if (ENVIRON["ACTIONS"]) print "Actions=" ENVIRON["ACTIONS"] }
     ' <<<"$file"
     [[ -z "${2:-}" ]] || printf '\n[Desktop Action without-skin]\nName=Open Without the Skin\nExec="%s"\n' "$2"
 }
@@ -86,9 +124,6 @@ answer_service() {
     grep -qsxF "Name=$1" "$services"/*.service /dev/null || printf '[D-BUS Service]\n# %s\nName=%s\nExec="%s"\n' "$mark" "$1" "$2" >"$services/$1.service"
 }
 
-IFS=: read -ra system <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-
-skinned=" $(chosen Apps) "
 for folder in "$skins"/*/; do
     app="$(basename "$folder")"
     [[ -f "$folder/app.desktop" ]] || continue # only opened by its run.sh

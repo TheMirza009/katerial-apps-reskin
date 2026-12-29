@@ -14,7 +14,7 @@
         <entry name="FileColours" type="String"><default>theme</default></entry> <!-- theme, kde or single -->
     </group>
     <group name="Default">
-        <entry name="Apps" type="StringList"/> <!-- folders in skins/ whose skin opens by default -->
+        <entry name="Apps" type="StringList"/> <!-- folders in skins/ whose skin opens by default. Off holds the others, see page.cpp and menu.sh -->
         <entry name="Basic" type="StringList"/> <!-- commands in basic.txt that open with the basic look -->
     </group>
 </kcfg>

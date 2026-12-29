@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Ark
+Icon=ark
+Exec=ark
+Categories=Qt;KDE;Utility;Archiving;Compression;

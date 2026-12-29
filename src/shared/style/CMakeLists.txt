@@ -11,7 +11,7 @@ endmacro()
 set(oldest_qt 6.8)
 set(oldest_frameworks 6.13)
 find_package(Qt6 QUIET COMPONENTS Widgets Qml Quick DBus)
-foreach(package Qt6 KF6KirigamiPlatform KF6IconThemes KF6Config KF6CoreAddons KF6KCMUtils)
+foreach(package Qt6 KF6KirigamiPlatform KF6IconThemes KF6Config KF6CoreAddons KF6KCMUtils KF6I18n KF6WidgetsAddons)
     find_package(${package} QUIET)
     if(NOT ${package}_FOUND)
         stop("The skin needs the development files of ${package} to build itself. Please install them.")
@@ -23,7 +23,7 @@ endif()
 
 # The style plugin
 add_library(katerial MODULE katerial.cpp basic.h theme.h motion.h quick.h)
-target_link_libraries(katerial PRIVATE Qt6::Widgets Qt6::Qml Qt6::DBus KF6::KirigamiPlatform KF6::IconThemes KF6::ConfigGui)
+target_link_libraries(katerial PRIVATE Qt6::Widgets Qt6::Qml Qt6::DBus KF6::KirigamiPlatform KF6::IconThemes KF6::ConfigGui KF6::I18n KF6::WidgetsAddons)
 target_compile_options(katerial PRIVATE -Wall -Wextra)
 set_target_properties(katerial PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins/styles")
 

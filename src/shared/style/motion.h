@@ -237,8 +237,9 @@ inline void crossfade(QWidget *window, const QPixmap &before) {
 /// Covers the pages for a moment while the old one slides out and the new one slides in.
 class PageTransition : public QWidget {
 public:
-    PageTransition(QWidget *stack, QWidget *from, QWidget *to, int direction)
-        : QWidget(stack), before(from->grab()), next(to), direction(direction) {
+    /// surface is the colour behind the pages.
+    PageTransition(QWidget *stack, QWidget *from, QWidget *to, int direction, const QColor &surface)
+        : QWidget(stack), surface(surface), before(picture(from)), next(to), direction(direction) {
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setGeometry(stack->rect());
         auto *animation = new QVariantAnimation(this);
@@ -248,7 +249,7 @@ public:
         animation->setEasingCurve(easing(enter));
         connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
             progress = value.toReal();
-            if (next) after = next->grab();
+            if (next) after = picture(next);
             update();
         });
         connect(animation, &QVariantAnimation::finished, this, &QObject::deleteLater);
@@ -260,7 +261,7 @@ public:
 protected:
     void paintEvent(QPaintEvent *) override {
         QPainter painter(this);
-        painter.fillRect(rect(), (*theme())("background"));
+        painter.fillRect(rect(), surface);
         painter.setOpacity(qBound(0.0, 1 - progress / 0.35, 1.0));
         painter.drawPixmap(QPointF(-direction * pageShift * progress, 0), before);
         painter.setOpacity(qBound(0.0, (progress - 0.35) / 0.65, 1.0));
@@ -268,6 +269,16 @@ protected:
     }
 
 private:
+    QPixmap picture(QWidget *page) const { // grab() would fill it with the colour of the app's main window
+        const qreal scale = page->devicePixelRatioF();
+        QPixmap picture((QSizeF(page->size()) * scale).toSize());
+        picture.setDevicePixelRatio(scale);
+        picture.fill(surface);
+        page->render(&picture, {}, {}, QWidget::DrawChildren);
+        return picture;
+    }
+
+    const QColor surface;
     QPixmap before;
     QPointer<QWidget> next; // drawn live: its layout settles during the first frames
     QPixmap after;

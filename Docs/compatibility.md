@@ -7,7 +7,7 @@ What Katerial Reskin was tried on, what protects your apps when something change
 - **Normal app**: the skin cannot work there, so the normal app opens and a message says why.
 - **Not tested**: nobody has tried it, whatever we expect.
 
-Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with the six apps that were finished then. Dolphin was tested on 2026-12-29 with colours, fonts, icons, scales, X11, German, Arabic, Urdu, GNOME, no KDE theme, the first build and a crash: all work, and after the crash the normal app opened.
+Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with the six apps that were finished then. Dolphin was tested on 2026-12-29 with colours, fonts, icons, scales, X11, German, Arabic, Urdu, GNOME, no KDE theme, the first build and a crash: all work, and after the crash the normal app opened. Its Properties and settings windows were tested the same day in light, dark and Arabic, and Properties also with a large font and at 150 % and 200 %. Ark was tested on 2026-12-29 in the set-ups below, except the missing app, with a zip archive open: all work, and the normal Ark opens where the table says so. Without the `plasma-integration` package its folder icons are hard to see in dark colours.
 
 ## Distros
 
@@ -53,7 +53,7 @@ All of these were tried on the Arch computer, in an invisible window with a thro
 | | System Settings in KDE's normal style with our page added, light and dark (`page-only`) | Works |
 | | Turning the skins off and on from the page in both styles, updating and uninstalling (`install_test.sh`) | Works |
 | | Our page is missing, cannot be built or crashes (`install_test.sh`) | System Settings opens without it |
-| Basic look | KDE's ten apps without a skin, dark and light (`basic`, `basic-light`) | Works. Spectacle only showed its message that it needs KWin, so its own windows were not seen. Menus and dropdowns were only seen in a test window |
+| Basic look | KDE's nine apps without a skin, dark and light (`basic`, `basic-light`) | Works. Spectacle only showed its message that it needs KWin, so its own windows were not seen. Menus and dropdowns were only seen in a test window |
 | | Switching it on and off from the page in both styles, and programs opened from Konsole (`install_test.sh`) | Works, those programs keep their normal look |
 | | It crashes at the start (`basic-crash`) | Normal app |
 | Folders | Spaces, quotes and non-English letters (`odd-path`) | Works |
@@ -140,7 +140,7 @@ Copy this into an issue and fill it in. Do not include your real name, networks 
 
 1. Distro, desktop, Wayland or X11, graphics card and display scale.
 2. Versions of Plasma, KDE Frameworks and Qt, from System Settings → About this System.
-3. Install, and open each of the seven apps from your menu. Does it open with the skin, and is any message shown?
+3. Install, and open each app with a skin from your menu. Does it open with the skin, and is any message shown?
 4. Scroll one long page, open a dropdown and a dialog, and make the window narrow. Is anything cut off, flickering or unreadable?
 5. Change between light and dark while an app is open. Do the colours follow?
 6. With several monitors, move the window to each one. Does the text stay sharp?

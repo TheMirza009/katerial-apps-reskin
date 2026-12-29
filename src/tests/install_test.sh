@@ -55,7 +55,7 @@ everyday() {
     before="$(own_files)"
 
     echo | "$project/install.sh" >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
-    check "Enter means yes" [ "$(chosen)" = "bluetooth,dolphin,file-dialog,system-monitor,system-settings,users,volume-control,wifi-ethernet" ]
+    check "Enter means yes" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,system-monitor,system-settings,users,volume-control,wifi-ethernet" ]
     check "System Settings opens with the skin from the menu" opens systemsettings.desktop system-settings/run.sh
     check "System Settings opens with the skin by its command" is_ours systemsettings
     check "a page opens with the skin by its command" is_ours kcmshell6
@@ -63,6 +63,8 @@ everyday() {
     check "Dolphin opens with the skin by its command" is_ours dolphin
     check "its normal look is in the right-click menu" grep -qxF 'Exec="/usr/bin/dolphin"' "$entries/org.kde.dolphin.desktop"
     check "the file dialog of other apps has the skin" answers org.freedesktop.impl.portal.desktop.kde file-dialog
+    check "Ark opens with the skin from the menu, also for archives" grep -qxF "Exec=\"$installed/skins/ark/run.sh\" %U" "$entries/org.kde.ark.desktop"
+    check "Ark opens with the skin by its command" is_ours ark
     check "there are no extra menu entries" [ -z "$(cd "$entries" && ls | grep -i katerial)" ]
 
     open_page skin-off "$switch;$apply"
@@ -72,13 +74,14 @@ everyday() {
     check "the other apps open as before" is_normal kcmshell6
     check "also the file dialog" [ -z "$(ls "$services")" ]
     check "also Dolphin" [ ! -e "$entries/org.kde.dolphin.desktop" -a ! -e "$HOME/.local/bin/dolphin" ]
+    check "also Ark" [ ! -e "$entries/org.kde.ark.desktop" -a ! -e "$HOME/.local/bin/ark" ]
 
     open_page normal-on "$switch;choose System Settings;$apply"
-    check "page, normal style: switched on without System Settings" [ "$(chosen)" = "bluetooth,dolphin,file-dialog,system-monitor,users,volume-control,wifi-ethernet" ]
+    check "page, normal style: switched on without System Settings" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,system-monitor,users,volume-control,wifi-ethernet" ]
     check "System Settings stays normal" opens systemsettings.desktop system-settings/normal.sh
     check "the others open with the skin" is_ours kcmshell6
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1
-    check "an update keeps the choice" [ "$(chosen)" = "bluetooth,dolphin,file-dialog,system-monitor,users,volume-control,wifi-ethernet" ]
+    check "an update keeps the choice" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,system-monitor,users,volume-control,wifi-ethernet" ]
 
     open_page normal-all "$down;choose System Settings;$apply"
     check "page, normal style: System Settings switched on" opens systemsettings.desktop system-settings/run.sh
@@ -134,13 +137,13 @@ basic_look() {
     new_home basic
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
     check "the basic look is off by default" is_normal plasma-discover
-    open_page basic-on "$basic;choose Ark;$apply"
-    check "page, skinned: basic look switched on without Ark" [ "$(chosen Basic)" = "plasma-discover,kinfocenter,spectacle,konsole,haruna,kmenuedit,plasma-emojier,plasma-welcome,drkonqi-coredump-gui" ]
+    open_page basic-on "$basic;choose Haruna;$apply"
+    check "page, skinned: basic look switched on without Haruna" [ "$(chosen Basic)" = "plasma-discover,kinfocenter,spectacle,konsole,kmenuedit,plasma-emojier,plasma-welcome,drkonqi-coredump-gui" ]
     check "Discover has it from the menu" has_basic org.kde.discover.desktop plasma-discover
     check "and by its command" is_ours plasma-discover
     check "Spectacle has it from the menu, and is not started another way" has_basic org.kde.spectacle.desktop spectacle
     check "(no D-Bus start)" [ -z "$(grep DBusActivatable "$entries/org.kde.spectacle.desktop")" ]
-    check "Ark opens as before" is_normal ark
+    check "Haruna opens as before" is_normal haruna
     "$tests/drive.sh" "wait 4000;shot $pictures/konsole.png;quit" konsole -e sh -c "env >'$HOME/inside.txt'; sleep 9" >"$HOME/konsole.log" 2>&1
     check "programs opened from Konsole do not get the look" [ -s "$HOME/inside.txt" -a -z "$(grep -E '^QT_STYLE_OVERRIDE|^QT_PLUGIN_PATH=.*katerial-reskin' "$HOME/inside.txt")" ]
 
@@ -152,12 +155,71 @@ basic_look() {
     check "page, normal style: basic look switched off" is_normal plasma-discover
     check "its menu entry is KDE's again" [ ! -e "$entries/org.kde.discover.desktop" ]
 
-    # Dolphin had the basic look before it got a skin.
-    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Basic dolphin,ark
+    # Dolphin and Ark had the basic look before they got a skin.
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Basic dolphin,ark,konsole
     "$project/install.sh" >"$HOME/install.log" 2>&1
-    check "an update takes an app with its own skin out of the basic look" [ "$(chosen Basic)" = ark ]
-    check "and keeps its skin off" is_normal dolphin
-    check "the other app keeps the basic look" is_ours ark
+    check "an update takes apps with a skin of their own out of the basic look" [ "$(chosen Basic)" = konsole ]
+    check "and keeps the skin off for Dolphin" is_normal dolphin
+    check "and for Ark" is_normal ark
+    check "the other app keeps the basic look" is_ours konsole
+}
+
+# ── Apps that are installed later ────────────────────────────────────────────
+
+later() {
+    new_home later
+    mkdir "$HOME/bin" # all commands of the system but Ark
+    ln -s /usr/bin/* "$HOME/bin/"
+    rm "$HOME/bin/ark"
+    PATH="$HOME/.local/bin:$HOME/bin"
+    add_ark() { ln -s /usr/bin/ark "$HOME/bin/ark"; }
+    open_app() { "$tests/drive.sh" "wait 4000;quit" kcmshell6 kcm_users >>"$HOME/users.log" 2>&1; }
+    local all="bluetooth,dolphin,file-dialog,system-monitor,system-settings,users,volume-control,wifi-ethernet"
+    "$project/install.sh" --yes >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
+    check "without Ark, the others are chosen" [ "$(chosen)" = "$all" ]
+    open_app
+    check "opening an app changes nothing when there is no new app" [ "$(chosen)" = "$all" -a ! -e "$HOME/.local/bin/ark" ]
+    add_ark
+    open_app
+    check "Ark is installed: it is chosen when another app opens" [ "$(chosen)" = "ark,$all" ]
+    check "and has its skin" is_ours ark
+    check "also from the menu" opens org.kde.ark.desktop ark/run.sh
+
+    rm "$HOME/bin/ark"
+    "$installed/shared/menu.sh"
+    check "Ark is removed: its menu entry is gone" [ ! -e "$entries/org.kde.ark.desktop" -a ! -e "$HOME/.local/bin/ark" ]
+    add_ark
+    open_app
+    check "Ark is installed again: it has its skin again" is_ours ark
+
+    open_page later-off "$down;choose Ark;$apply"
+    check "page: Ark switched off" [ "$(chosen)" = "$all" -a "$(chosen Off)" = ark ]
+    open_app
+    check "it stays off when another app opens" is_normal ark
+    "$project/install.sh" >"$HOME/install.log" 2>&1
+    check "and after an update" [ "$(chosen)" = "$all" -a "$(chosen Off)" = ark ]
+
+    rm "$HOME/bin/ark"
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Off ""
+    add_ark
+    open_page later-page "$down"
+    check "the page itself also finds a new app" [ "$(chosen)" = "ark,$all" ]
+
+    # As left by a version that did not write down what is off.
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Apps "$all"
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Off --delete
+    sed -i 's/--if-new/--other/g' "$installed/shared/menu.sh"
+    "$project/install.sh" >"$HOME/install.log" 2>&1
+    check "an update from an older version does not switch Ark on" [ "$(chosen)" = "$all" -a "$(chosen Off)" = ark ]
+    rm -r "$installed/skins/ark"
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Off ""
+    "$project/install.sh" >"$HOME/install.log" 2>&1
+    check "nor does an update that brings the skin" [ "$(chosen)" = "$all" -a "$(chosen Off)" = ark ]
+
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Apps ""
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Off ""
+    "$installed/shared/menu.sh" --if-new
+    check "with all skins off, a new app stays normal" [ -z "$(chosen)" ]
 }
 
 # ── A page that does not work ────────────────────────────────────────────────
@@ -187,6 +249,7 @@ everyday >"$homes/everyday.txt" &
 broken >"$homes/broken.txt" &
 basic_look >"$homes/basic.txt" &
 services >"$homes/services.txt" &
+later >"$homes/later.txt" &
 wait
-cat "$homes/everyday.txt" "$homes/basic.txt" "$homes/services.txt" "$homes/broken.txt"
+cat "$homes/everyday.txt" "$homes/basic.txt" "$homes/services.txt" "$homes/later.txt" "$homes/broken.txt"
 ! grep -q '^FAILED' "$homes"/*.txt
