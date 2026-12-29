@@ -120,3 +120,55 @@ QDialog#warningYesNo QLabel { color: @on_surface_variant@; }
 QDialog#warningYesNo #katerialHeadline { color: @on_surface@; font-size: 24px; }
 QDialog#NewFileDialog QLineEdit { background: transparent; border: 1px solid @outline@; border-radius: 16px; padding: 8px 13px; }
 QDialog#NewFileDialog QLineEdit:focus { border: 2px solid @primary@; padding: 7px 12px; }
+
+/* DOLPHIN: files, column titles, tabs, status and toolbar buttons are painted by style/katerial.cpp */
+DolphinMainWindow > QToolBar { background: transparent; border: none; padding: 0; spacing: 2px; }
+DolphinMainWindow > QToolBar::separator { background: transparent; width: 12px; }
+DolphinMainWindow > QToolBar > QToolButton { background: transparent; min-height: 24px; max-height: 24px; padding: 8px; }
+DolphinMainWindow > QToolBar > QToolButton[katerialParts~="text"] { padding: 8px 15px 8px 14px; }
+DolphinMainWindow > QToolBar > QToolButton[katerialParts~="beside"] { padding: 8px 14px 8px 13px; }
+DolphinMainWindow > QToolBar > QToolButton[katerialParts~="under"] { max-height: 48px; }
+DolphinMainWindow > QToolBar > QToolButton[katerialParts~="under"]:hover { background: @surface_container_high@; }
+DolphinMainWindow > QToolBar > QToolButton[katerialParts~="arrow"] { padding-right: 28px; }
+DolphinMainWindow > QToolBar > QToolButton::menu-button { width: 20px; border: none; background: transparent; }
+DolphinMainWindow > QToolBar #qt_toolbar_ext_button { min-width: 24px; max-width: 24px; min-height: 56px; max-height: 56px; padding: 0; }
+DolphinMainWindow QSplitter::handle { background: transparent; image: none; }
+DolphinMainWindow::separator { background: transparent; width: 8px; height: 8px; }DolphinMainWindow > QMenuBar { background: transparent; border: none; }
+KItemListRoleEditor, KItemListRoleEditor:focus { padding: 0; border: none; border-radius: 4px; }
+
+/* Zoom in the view menu: Dolphin makes these buttons as small as fits */
+QMenu > QWidget > QToolButton { background: transparent; padding: 0; border-radius: 8px; }
+QMenu > QWidget > QToolButton:hover { background: @secondary_container@; }
+
+/* CARDS: 8px apart */
+DolphinView { background: @surface_container_lowest@; border: none; border-radius: 16px; }
+DolphinTabWidget::pane { padding-top: 0; }
+
+/* TABS: the space below them is part of the tab, see paintTabs */
+DolphinTabWidget::tab-bar { alignment: left; }
+DolphinTabBar::tab, DolphinTabBar::tab:first, DolphinTabBar::tab:last { padding: 2px 12px; margin: 0 1px 8px 1px; background: @surface_container@; border-radius: 18px; }
+DolphinTabBar::tab:selected { background: @secondary_container@; }
+
+DolphinTabBar::scroller { width: 32px; }
+DolphinTabBar QToolButton { background: transparent; border-radius: 16px; padding: 0; margin: 2px 0 10px 0; }
+DolphinTabBar QToolButton:hover { background: @surface_container_high@; }
+
+/* STATUS: floats over the files */
+DolphinStatusBar QScrollArea, DolphinStatusBar QScrollArea > QWidget, DolphinStatusBar QScrollArea > QWidget > QWidget { background: transparent; }
+
+StatusBarSpaceInfo QToolButton { background: transparent; padding: 0 8px; border-radius: 8px; }
+StatusBarSpaceInfo QToolButton:hover { background: @surface_container_high@; }
+
+/* PANELS */
+InformationPanel, FoldersPanel { background: @surface_container_low@; border: none; border-radius: 17px; }
+InformationPanel QScrollArea, InformationPanel QScrollArea > QWidget, InformationPanel QScrollArea > QWidget > QWidget { background: transparent; }
+InformationPanel QFrame[frameShape="4"] { border: none; background: transparent; color: transparent; }
+DolphinMainWindow QDockWidget::title { background: transparent; padding: 8px; }
+
+/* SELECTION MODE */
+SelectionMode--TopBar QPushButton { padding: 7px 16px; }
+SelectionMode--BottomBar QPushButton { padding: 11px 18px; }
+SelectionMode--BottomBar QToolButton { background: transparent; padding: 8px 14px; min-height: 24px; max-height: 24px; }
+SelectionMode--TopBar, SelectionMode--BottomBar { background: @surface_container_high@; border-radius: 16px; }
+SelectionMode--TopBar QScrollArea, SelectionMode--TopBar QScrollArea > QWidget, SelectionMode--TopBar QScrollArea > QWidget > QWidget,
+SelectionMode--BottomBar QScrollArea, SelectionMode--BottomBar QScrollArea > QWidget, SelectionMode--BottomBar QScrollArea > QWidget > QWidget { background: transparent; }

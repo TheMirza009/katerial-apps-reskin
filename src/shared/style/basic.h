@@ -10,6 +10,15 @@
 #include <QStyleFactory>
 #include <QStyleOption>
 
+/// Gives variables back the values they had before the skin, which launch.sh kept as KATERIAL_OLD_<name>.
+inline void restoreVariables(std::initializer_list<const char *> names) {
+    for (const char *name : names) {
+        const QByteArray old = qgetenv(QByteArray("KATERIAL_OLD_") + name);
+        if (old.isEmpty()) qunsetenv(name);
+        else qputenv(name, old);
+    }
+}
+
 class BasicStyle : public QProxyStyle {
     Q_OBJECT
 public:
@@ -19,11 +28,7 @@ public:
         QTimer::singleShot(0, this, [] { theme()->apply(); });
 
         // Programs that are opened from this app, such as from Konsole, must not get the look as well.
-        for (const char *name : { "QT_PLUGIN_PATH", "QT_STYLE_OVERRIDE", "QT_QPA_PLATFORMTHEME" }) {
-            const QByteArray old = qgetenv(QByteArray("KATERIAL_OLD_") + name);
-            if (old.isEmpty()) qunsetenv(name);
-            else qputenv(name, old);
-        }
+        restoreVariables({ "QT_PLUGIN_PATH", "QT_STYLE_OVERRIDE", "QT_QPA_PLATFORMTHEME" });
     }
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override {

@@ -15,7 +15,7 @@ unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME QT_STYLE_OVERRIDE
 down="wheel 760 500 -500;wait 800" # to the default apps
 switch="$down;choose Open these apps with the skin"
 apply="choose Apply;wait 1500"
-basic="wheel 760 500 -6000;wait 800;choose Give these apps the same colours and shapes" # further down the page
+basic="wheel 760 500 -6000;wait 800;choose Give these apps the same colours and shapes;wait 900" # further down the page, which then scrolls by itself
 
 new_home() { # <name>
     export HOME="$homes/$1" XDG_RUNTIME_DIR="$homes/$1/run" KATERIAL_TEST_CONFIG="$homes/$1/.config"

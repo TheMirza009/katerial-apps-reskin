@@ -211,8 +211,8 @@ private:
     QPalette palette() const {
         const Theme &role = *this;
         QPalette palette(role("on_surface"), role("surface_container_highest"), role("surface_bright"), role("surface_dim"),
-                         role("outline_variant"), role("on_surface"), role("on_surface"), role("background"), role(window));
-        palette.setColor(QPalette::AlternateBase, role("surface_container_low"));
+                         role("outline_variant"), role("on_surface"), role("on_surface"), role(view.constData()), role(window));
+        palette.setColor(QPalette::AlternateBase, role(ownView ? view.constData() : "surface_container_low"));
         palette.setColor(QPalette::Highlight, role(highlight));
         palette.setColor(QPalette::HighlightedText, role("on_secondary_container"));
         palette.setColor(QPalette::Accent, role("primary"));
@@ -247,7 +247,7 @@ private:
         if (!next->open()) return qWarning("katerial: cannot write the colour scheme");
         const QString text = "[General]\nName=Katerial Reskin\n\n"
             + set("Window", window, "surface_container_low", "on_surface", "on_surface_variant")
-            + set("View", "background", "surface_container_low", "on_surface", "on_surface_variant")
+            + set("View", view.constData(), ownView ? view.constData() : "surface_container_low", "on_surface", "on_surface_variant")
             + set("Header", window, window, "on_surface", "on_surface_variant")
             + set("Button", "surface_container_highest", "surface_container_high", "on_surface", "on_surface_variant")
             + set("Selection", highlight, highlight, "on_secondary_container", "on_secondary_container")
@@ -262,6 +262,10 @@ private:
     // KDE also draws charts in the highlight colour, so an app with charts sets KATERIAL_HIGHLIGHT=primary in
     // its run.sh. Text keeps its colour: selected rows are painted by our controls, on secondary_container.
     const char *const highlight = qEnvironmentVariable("KATERIAL_HIGHLIGHT") == "primary" ? "primary" : "secondary_container";
+
+    // An app whose lists have their own colour names its role in KATERIAL_VIEW in its run.sh. They are not striped then.
+    const bool ownView = qEnvironmentVariableIsSet("KATERIAL_VIEW");
+    const QByteArray view = qEnvironmentVariable("KATERIAL_VIEW", "background").toLatin1();
 
     // The basic look has no cards, so there bars and sidebars stand out from the contents, as in KDE.
     const bool isBasic = qEnvironmentVariable("QT_STYLE_OVERRIDE") == "KaterialBasic";

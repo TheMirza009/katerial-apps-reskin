@@ -57,7 +57,7 @@ static QPainterPath symbolPath(const QString &name, bool filled) {
 
 /// The symbols of a list, as SVG files in one or more folders. Returns how many failed.
 static int draw(const QString &listName, const QStringList &folders) {
-    // "colour" is only in files.txt, where a line ends with a role of the theme and Breeze's colour.
+    // "colour" is only in files.txt, where a line ends with a role of the theme, or a colour that never changes, and Breeze's colour.
     const auto svgOf = [](const QPainterPath &shape, const QString &role, const QString &colour, qreal opacity = 1) {
         return QString("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">"
             "<style type=\"text/css\" id=\"current-color-scheme\">.ColorScheme-%1 { color: #808080; }</style>"
@@ -84,7 +84,8 @@ static int draw(const QString &listName, const QStringList &folders) {
         }
         const bool isFile = value.size() == 3;
         for (int i = 0; i < folders.size(); ++i) {
-            const QByteArray svg = folders[i].endsWith("Theme/files/") ? svgOf(shape, value.value(1), "currentColor", value.value(1) == "Text" ? faint : 1)
+            const bool fixed = value.value(1).startsWith('#');
+            const QByteArray svg = fixed ? svgOf(shape, "Text", value.value(2)) : folders[i].endsWith("Theme/files/") ? svgOf(shape, value.value(1), "currentColor", value.value(1) == "Text" ? faint : 1)
                 : folders[i].endsWith("Kde/files/") ? svgOf(shape, "Text", value.value(2)) : svgOf(shape, "Text", "currentColor");
             QString first; // a type can have many names, so the others are links
             for (const QString &name : line.section('=', 0, 0).split(' ', Qt::SkipEmptyParts))

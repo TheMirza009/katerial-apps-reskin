@@ -1,0 +1,4 @@
+# Read by the skinned Dolphin only; see launch.sh. -1 is "automatic", which the skin makes 20px.
+# Do not write another value: Dolphin would save -1 to the user's own settings, and their normal Dolphin would change too.
+[PlacesPanel]
+IconSize=-1

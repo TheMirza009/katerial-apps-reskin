@@ -59,10 +59,11 @@ build_skin() {
     command -v cmake >/dev/null || open_normal "The skin needs CMake to build itself. Please install it."
     command -v c++ >/dev/null || open_normal "The skin needs a C++ compiler to build itself. Please install one, such as GCC."
     [[ "$(df -Pm "$cache" | awk 'NR == 2 { print $4 }')" -ge $build_space ]] || open_normal "There is no space left to build the skin."
+    # The check needs the skin's variables until it ends, so it must not give them back as an app does.
     say "Building the skin. This takes a moment and is only needed after an update."
     rm -rf "$new"
     if cmake -S "$shared/style" -B "$new" -DCMAKE_BUILD_TYPE=Release && cmake --build "$new" --parallel "$(nproc)" \
-        && (basic=""; skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$new/check" "$shared/style/check.qml"); then
+        && (basic=""; unset KATERIAL_OPENS_APPS; skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$new/check" "$shared/style/check.qml"); then
         rm -rf "$build"
         mv "$new" "$build"
         echo "$versions" >"$build/versions"
@@ -90,6 +91,10 @@ skin() {
         for name in QT_PLUGIN_PATH QT_STYLE_OVERRIDE QT_QPA_PLATFORMTHEME; do export "KATERIAL_OLD_$name=${!name:-}"; done
         export QT_PLUGIN_PATH="$1/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE=KaterialBasic QT_QPA_PLATFORMTHEME=kde
         return
+    fi
+    if [[ -n "${KATERIAL_OPENS_APPS:-}" ]]; then # style/katerial.cpp gives the app the old values back once it has started
+        for name in QT_PLUGIN_PATH QT_STYLE_OVERRIDE QT_QPA_PLATFORMTHEME QT_QUICK_CONTROLS_STYLE QML_IMPORT_PATH \
+            KDE_KIRIGAMI_FORMS_STYLE XDG_CONFIG_DIRS XDG_DATA_DIRS; do export "KATERIAL_OLD_$name=${!name:-}"; done
     fi
     export KATERIAL_QSS="$shared/theme.qss.in"
     for folder in "${KATERIAL_ALSO:-}" "$app"; do

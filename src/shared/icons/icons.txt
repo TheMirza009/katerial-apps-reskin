@@ -353,6 +353,17 @@ emblem-unmounted = *do_not_disturb_on
 emblem-encrypted-locked = *lock
 emblem-encrypted-unlocked = *lock_open
 
+# DOLPHIN
+emblem-added = *add_circle
+emblem-remove = *do_not_disturb_on
+tab-detach = open_in_new
+tab-close = tab_close
+tab-close-other = tab_close_right
+tab-duplicate = tab_duplicate
+view-group = category
+view-sort-ascending = sort
+edit-select-invert = flip
+
 # FILE TYPES: KDE icons whose shortened name is a file type, so they would get the icon of that file. See files.txt.
 audio-on audio-ready audio-volume-high-warning audio-volume-high-danger = volume_up
 audio-off = volume_off

@@ -14,6 +14,18 @@ user-home = *home Accent #3daee9
 user-desktop = *desktop_windows Accent #3daee9
 folder-network = *folder/lan Accent #3daee9
 
+# Colours that people gave to a folder stay the same whatever is chosen: a colour instead of a role
+folder-black = *folder #333333 #333333
+folder-blue = *folder #4183d7 #4183d7
+folder-brown = *folder #8b6039 #8b6039
+folder-cyan = *folder #21bbd7 #21bbd7
+folder-green = *folder #3bad7e #3bad7e
+folder-grey = *folder #a7afb4 #a7afb4
+folder-magenta = *folder #b5006a #b5006a
+folder-orange = *folder #f89406 #f89406
+folder-red = *folder #eb0a42 #eb0a42
+folder-violet = *folder #8e44ad #8e44ad
+folder-yellow = *folder #f2cb40 #f2cb40
 # MEDIA
 image image-x-generic = *image NeutralText #87d37c
 image-svg+xml image+xml.svg image+xml-compressed.svg image-x+xml.svg image-x-emf image-x-wmf image-x-eps image-x-xfig image-vnd.dgn image-vnd.dwg application-illustrator application-x-wmf application-x-tgif application-vnd.visio application-x-kontour application-x-egon x-office-drawing application-vnd.oasis.opendocument.graphics application-vnd.oasis.opendocument.drawing application-vnd.oasis.opendocument.drawing.template application-vnd.oasis.opendocument.draw.template application-vnd.sun.xml.draw.template application-vnd.oasis.opendocument.draw application-vnd.oasis.opendocument.image application-vnd.stardivision.draw application-vnd.sun.xml.draw libreoffice-drawing libreoffice-oasis-drawing = *draw NeutralText #febf10

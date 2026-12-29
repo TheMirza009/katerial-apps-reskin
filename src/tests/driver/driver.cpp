@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Test tool: plays mouse and keyboard steps inside an app. KATERIAL_STEPS holds
 // steps separated by ';' :  wait MS | click X Y | right X Y | press X Y | move X Y | release X Y
+//                           drag X1 Y1 X2 Y2 : presses, moves there with the button held, releases
+//                           pull X1 Y1 X2 Y2 : the same without releasing, for pictures during a drag
 //                           wheel X Y DELTA | key NAME | type TEXT | choose NAME | shot FILE | tree | quit
 //                           ready : waits for the window, prints how long it took since KATERIAL_TEST_BEGIN | memory
 //                           choose : clicks the button, switch or list entry with that name
@@ -71,9 +73,21 @@ private:
         } else if (!window()) qWarning("driver: no window for %s", qPrintable(step));
         else if (verb == "move") mouse(words, Qt::NoButton, Qt::NoButton, QEvent::MouseMove);
         else if (verb == "press") mouse(words, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
+        else if (verb == "drag" || verb == "pull") { // pull keeps the button held: end with release
+            const QStringList from { verb, words.value(1), words.value(2) }, to { verb, words.value(3), words.value(4) };
+            mouse(from, Qt::NoButton, Qt::NoButton, QEvent::MouseMove);
+            mouse(from, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
+            for (int i = 1; i <= 5; ++i)
+                QTimer::singleShot(i * 30, this, [this, from, to, i] {
+                    const auto between = [&](int k) { return QString::number(from[k].toDouble() + (to[k].toDouble() - from[k].toDouble()) * i / 5); };
+                    mouse({ from[0], between(1), between(2) }, Qt::LeftButton, Qt::NoButton, QEvent::MouseMove);
+                });
+            if (verb == "drag") QTimer::singleShot(180, this, [this, to] { mouse(to, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease); });
+            pause = 260;
+        }
         else if (verb == "release") mouse(words, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
-        else if (verb == "click" || verb == "right") {
-            const auto button = verb == "click" ? Qt::LeftButton : Qt::RightButton;
+        else if (verb == "click" || verb == "right" || verb == "middle") {
+            const auto button = verb == "click" ? Qt::LeftButton : verb == "right" ? Qt::RightButton : Qt::MiddleButton;
             mouse(words, Qt::NoButton, Qt::NoButton, QEvent::MouseMove);
             mouse(words, button, button, QEvent::MouseButtonPress);
             QTimer::singleShot(40, this, [this, words, button] { mouse(words, Qt::NoButton, button, QEvent::MouseButtonRelease); });

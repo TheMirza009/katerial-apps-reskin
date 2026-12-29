@@ -2,7 +2,7 @@
 
 A Material 3 Expressive look for the KDE and Qt apps you already have, in the colours of your wallpaper.
 
-**Version 0.7.1** · **7 of 16 apps done**
+**Version 0.8.0** · **8 of 16 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -51,7 +51,7 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 4 | Users | Done | `src/skins/users/run.sh` | `kcmshell6 kcm_users` |
 | 5 | System Settings | Done | `src/skins/system-settings/run.sh` | `systemsettings` |
 | 6 | System Monitor | Done | `src/skins/system-monitor/run.sh` | `plasma-systemmonitor` |
-| 7 | Dolphin | Next | | `dolphin` |
+| 7 | Dolphin | Done, not a default | `src/skins/dolphin/run.sh` | `dolphin`; only opens with its script |
 | 8 | Easy Effects | Later, not a KDE app | | `easyeffects` |
 | 9 | Discover | Planned | | `plasma-discover` |
 | 10 | Ark | Planned | | `ark` |
@@ -63,6 +63,8 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 16 | File Dialog | Done, not a default | `src/skins/file-dialog/run.sh` | `kdialog`; only opens with its script |
 
 The **File Dialog** is KDE's open and save window (the one browsers and other apps show through the desktop). It is not a default yet and has no entry in Settings: try it with `src/skins/file-dialog/run.sh` or `src/skins/file-dialog/run.sh --getsavefilename ~/test.txt`.
+
+**Dolphin** is not a default yet either and has no entry in Settings: try it with `src/skins/dolphin/run.sh`. It shares its settings with your normal Dolphin, such as the view and the panels you choose. New windows opened from its menu have the normal look. The basic look below still works for it.
 
 **Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout: Dolphin, Discover, Ark, Info Center, Spectacle, Konsole, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings).
 

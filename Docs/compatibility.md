@@ -7,7 +7,7 @@ What Katerial Reskin was tried on, what protects your apps when something change
 - **Normal app**: the skin cannot work there, so the normal app opens and a message says why.
 - **Not tested**: nobody has tried it, whatever we expect.
 
-Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with all six finished apps.
+Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with the six apps that were finished then. Dolphin was tested on 2026-12-29 with colours, fonts, icons, scales, X11, German, Arabic, Urdu, GNOME, no KDE theme, the first build and a crash: all work, and after the crash the normal app opened.
 
 ## Distros
 
@@ -81,6 +81,7 @@ Start time until the window appears, and memory with the window open. Middle of 
 | Users | 665 ms | 649 ms | 242 MB | 244 MB |
 | System Settings | 769 ms | 781 ms | 258 MB | 260 MB |
 | System Monitor | 672 ms | 652 ms | 257 MB | 266 MB |
+| Dolphin (2026-12-29) | 288 ms | 291 ms | 66 MB | 69 MB |
 | Dolphin, basic look | 216 ms | 232 ms | 51 MB | 52 MB |
 | Konsole, basic look | 187 ms | 210 ms | 52 MB | 52 MB |
 

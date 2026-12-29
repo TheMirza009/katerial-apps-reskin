@@ -11,7 +11,7 @@ set -uo pipefail
 tests="$(cd "$(dirname "$0")" && pwd)"
 source_folder="$(dirname "$tests")"
 pictures="${PICTURES:-$source_folder/build/pictures}"
-all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor file-dialog"
+all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin file-dialog"
 at_once="${AT_ONCE:-5}" # apps open at the same time
 
 # ── Cases ────────────────────────────────────────────────────────────────────
@@ -128,7 +128,7 @@ installed() { # <--yes or --no>
     chmod +x "$wrapper"
 }
 about[default-apps]="Installed, and the normal commands open the skins"
-case_default-apps() { apps="${all_apps% file-dialog}"; no_matugen; installed --yes; }
+case_default-apps() { apps="${all_apps% dolphin file-dialog}"; no_matugen; installed --yes; }
 about[page-only]="Installed with the skins off: System Settings is normal, dark, with our page and wallpaper colours"
 case_page-only() { apps=system-settings; case_wallpaper; use_scheme BreezeDark; installed --no kcm_katerialreskin; }
 # BASIC LOOK
@@ -182,6 +182,8 @@ case_update() {
     cp "$(command -v plasmashell)" "$home/bin/plasmashell"
     export PATH="$home/bin:$PATH"
 }
+about[first-build]="Dolphin, which gives other apps their variables back, is the first app that builds the skin"
+case_first-build() { apps=dolphin; new_cache; no_matugen; }
 about[build-fails]="The skin does not compile any more"
 case_build-fails() { want=normal; apps="${apps%% *}"; new_cache; copy_project broken; echo 'this does not compile' >>"$project/shared/style/katerial.cpp"; }
 about[part-fails]="Qt does not accept one of the restyled parts any more"
@@ -201,7 +203,7 @@ groups_basic="basic basic-light basic-crash"
 groups_display="scale-1.25 scale-1.5 scale-2 x11"
 groups_languages="german urdu arabic japanese"
 groups_missing="no-cmake no-compiler no-dev-files no-app"
-groups_updates="update build-fails part-fails crash"
+groups_updates="update first-build build-fails part-fails crash"
 everything="normal $groups_colours $groups_fonts $groups_settings $groups_folders $groups_installed $groups_basic $groups_display $groups_languages $groups_missing $groups_updates"
 
 # ── Running ──────────────────────────────────────────────────────────────────
@@ -227,7 +229,8 @@ prepare() { # <case>: writes the "setup" file
     rm -rf "$folder"
     mkdir -p "$folder"
     home="$(mktemp -d "$homes/XXXXXX")"
-    mkdir -p "$home/.config"
+    mkdir -p "$home/.config" "$home"/{Documents,Music,Projects} # files for Dolphin, which opens the home folder
+    touch "$home"/{notes.txt,report.pdf,song.mp3,backup.zip}
     (
         export HOME="$home"
         unset KDE_FULL_SESSION KDE_SESSION_VERSION XDG_DATA_HOME XDG_CONFIG_HOME
