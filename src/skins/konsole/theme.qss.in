@@ -46,3 +46,6 @@ QWidget[objectName="KPageView::Search"] QLineEdit { padding: 7px 0; font-size: 1
 QMenu::item { padding: 10px 36px 10px 44px; }
 QMenu::icon { width: 0; }
 QMenu::separator { background: transparent; height: 14px; margin: 0; }
+
+/* COLOUR SCHEME: KDE leaves this table so little room that our taller rows would show only one of them */
+Konsole--ColorSchemeEditor QTableWidget { min-height: 130px; }

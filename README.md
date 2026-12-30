@@ -4,7 +4,7 @@ A Material 3 Expressive look for the KDE and Qt apps you already have, in the co
 
 This is an unofficial project, not made or endorsed by KDE. In System Settings, its page is called **Material Reskin**.
 
-**Version 0.10.0** · **10 of 16 apps done**
+**Version 0.10.1** · **10 of 16 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -54,15 +54,15 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 5 | System Settings | Done | `src/skins/system-settings/run.sh` | `systemsettings` |
 | 6 | System Monitor | Done | `src/skins/system-monitor/run.sh` | `plasma-systemmonitor` |
 | 7 | Dolphin | Done | `src/skins/dolphin/run.sh` | `dolphin` |
-| 8 | Easy Effects | Later, not a KDE app | | `easyeffects` |
-| 9 | Discover | Planned | | `plasma-discover` |
-| 10 | Ark | Done | `src/skins/ark/run.sh` | `ark` |
-| 11 | Info Center | Planned | | `kinfocenter` |
-| 12 | Spectacle | Planned | | `spectacle` |
-| 13 | Haruna | Planned | | `haruna` |
-| 14 | Konsole | Done | `src/skins/konsole/run.sh` | `konsole` |
-| 15 | Firewall | Later, needs a GTK theme | | `firewall-config` |
-| 16 | File Dialog | Done | `src/skins/file-dialog/run.sh` | `kdialog`, and KDE's desktop portal |
+| 8 | Ark | Done | `src/skins/ark/run.sh` | `ark` |
+| 9 | Konsole | Done | `src/skins/konsole/run.sh` | `konsole` |
+| 10 | File Dialog | Done | `src/skins/file-dialog/run.sh` | `kdialog`, and KDE's desktop portal |
+| 11 | Discover | Planned | | `plasma-discover` |
+| 12 | Info Center | Planned | | `kinfocenter` |
+| 13 | Spectacle | Planned | | `spectacle` |
+| 14 | Haruna | Planned | | `haruna` |
+| 15 | Easy Effects | Later, not a KDE app | | `easyeffects` |
+| 16 | Firewall | Later, needs a GTK theme | | `firewall-config` |
 
 The **File Dialog** is KDE's open and save window, the one browsers and other apps show when your desktop uses KDE's dialogs. KDE apps without a skin have it built in, and there it keeps its normal look, as it does everywhere on the Plasma desktop. To see it, run `src/skins/file-dialog/run.sh`.
 

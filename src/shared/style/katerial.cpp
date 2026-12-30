@@ -21,6 +21,7 @@
 #include <QGraphicsView>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QStackedWidget>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLayout>
@@ -108,6 +109,8 @@ static constexpr int pageMargin = 16, formPadding = 16;
 static constexpr int dialogSpace = 8, groupSpace = 12; // around the file dialog, and between its groups
 static constexpr int placeRadius = 12; // of the rows in its list of places, until one is chosen
 static constexpr int placeIcon = 20; // in its list of places
+static constexpr int cardPageSpace = 16; // beside the cards of a settings page
+static constexpr int cardTitleStart = 6, pageTextStart = 9; // where the text starts: on a card as in theme.qss.in, and on a page without cards
 static constexpr int dolphinSpace = 8; // between and around the parts of Dolphin, as in theme.qss.in
 static constexpr int fileRadius = 8; // the same when hovered and selected
 static constexpr int titleHeight = 36, titleMargin = 14, titleTextStart = 6; // of its columns; the margin leaves room for the arrow
@@ -511,6 +514,9 @@ public:
                         for (int index = 0; index < tabs->count(); ++index)
                             if (!qobject_cast<QScrollArea *>(tabs->widget(index))) makeTabScrollable(tabs->widget(index));
                     }
+                spaceCards(widget);
+                for (auto *pages : widget->findChildren<QStackedWidget *>()) // KDE adds a page when it is first opened
+                    connect(pages, &QStackedWidget::currentChanged, widget, [widget] { spaceCards(widget); });
                 widenForTabs(widget);
             });
             return false;
@@ -1627,6 +1633,29 @@ private:
         for (const char *name : { "groupBox_2", "groupBox_3", "groupBox", "groupBox_4" }) // look, content, filter, shortcuts
             if (auto *card = page->findChild<QWidget *>(name)) grid->addWidget(card, row++, 0);
         if (auto *line = page->findChild<QWidget *>("line_2")) line->hide();
+    }
+
+    /// Some pages of KDE's settings windows have no margin, so their cards would touch the list of pages. The
+    /// heading over a page starts where the text of the page starts.
+    static void spaceCards(QWidget *dialog) {
+        bool cards = false; // on the open page
+        for (auto *pages : dialog->findChildren<QStackedWidget *>()) {
+            if (!pages->inherits("KPageStackedWidget")) continue;
+            for (int index = 0; index < pages->count(); ++index) {
+                QWidget *page = pages->widget(index);
+                if (!page->layout() || !page->findChild<QGroupBox *>(QString(), Qt::FindDirectChildrenOnly)) continue;
+                QMargins space = page->layout()->contentsMargins();
+                space.setLeft(std::max(space.left(), cardPageSpace));
+                space.setRight(std::max(space.right(), cardPageSpace));
+                page->layout()->setContentsMargins(space);
+                cards = cards || page == pages->currentWidget();
+            }
+        }
+        if (auto *title = dialog->findChild<QWidget *>("KPageView::TitleWidget")) {
+            const bool mirrored = QGuiApplication::isRightToLeft();
+            const int start = cards ? cardPageSpace + cardTitleStart : pageTextStart;
+            title->setContentsMargins(mirrored ? 0 : start, 0, mirrored ? start : 0, 0);
+        }
     }
 
     static bool isBesideSplitter(const QWidget *widget) {

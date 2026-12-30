@@ -23,20 +23,27 @@ The user asked for these along the way:
 
 - KDE's message boxes have the newer style in all skins, not only in the basic look (`dialogs.h`).
 - Dolphin's settings open wide enough for the names of all tabs, with the name of the open tab as a heading above its page.
+- Pages of these settings whose cards touched the list of pages have a margin, and the heading over each page starts where its text does.
 - On a screen lower than 800px, the pages with tabs in these settings scroll.
 
 ## Compared with the normal Konsole
 
 Typing, selecting, copy and paste, scrolling, new tabs and windows, splitting, `-e`, `--new-tab`, and closing with a running program work the same.
 
+## Tried later the same day
+
+- Right-click on a link, and "Open Link": the address reaches the browser (a stand-in one), which gets none of the skin's style settings.
+- The toolbar's popups, the three-dots menu and the submenus, on X11. SSH Manager and Quick Commands.
+- Every page and inner tab of the profile editor, and its windows for the colour scheme, key bindings and environment.
+- Detaching a tab from the menu, and a see-through background, which looks as in the normal Konsole.
+- Ark's delete question and settings, and the file dialog's question before it overwrites a file.
+
 ## Not tested
 
-- Opening links, and the right-click menu on a link.
-- Submenus and the toolbar's menus on Wayland, and open dropdown lists: they do not open in the invisible window.
-- Some tabs inside the settings and the profile editor, such as Cursor and Badge Overlay.
-- Dragging tabs out of the window, a transparent background, plugins such as the SSH manager, and file transfer with ZModem.
-- The newer message boxes in skins other than Dolphin and Konsole, and the file dialog's question before it overwrites a file.
-- Other distros, and real Plasma and GNOME sessions.
+- Menus and dropdown lists on Wayland: they do not open in the invisible window. Open dropdown lists on X11 too.
+- Opening a link with Ctrl+click, and dragging tabs with the mouse.
+- File transfer with ZModem: its tools are not installed.
+- Other distros (no containers on this computer), and real Plasma, GNOME and Hyprland sessions.
 
 ## Left to do
 
