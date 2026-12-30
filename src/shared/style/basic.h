@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The basic look, for KDE apps without a skin of their own: the same colours and rounder shapes on top of
-// KDE's Breeze style. Sizes and positions stay Breeze's, so it never changes an app's layout. Qt Quick
-// apps get it too, because KDE paints their controls with this style.
+// KDE's Breeze style. Sizes and positions stay Breeze's, so it never changes an app's layout: only KDE's
+// message boxes and language windows are arranged as in the skin. Qt Quick apps get it too, because KDE paints their controls
+// with this style.
 #pragma once
-#include "motion.h"
+#include "dialogs.h"
 #include <QAbstractSpinBox>
+#include <QDialog>
+#include <QFontDatabase>
 #include <QPainter>
 #include <QProxyStyle>
 #include <QStyleFactory>
@@ -31,6 +34,40 @@ public:
         restoreVariables({ "QT_PLUGIN_PATH", "QT_STYLE_OVERRIDE", "QT_QPA_PLATFORMTHEME" });
     }
 
+    using QProxyStyle::polish;
+    void polish(QWidget *widget) override {
+        QProxyStyle::polish(widget);
+        if (!messageSymbol(widget).isEmpty()) widget->installEventFilter(this); // it is still empty now
+        if (isLanguageWindow(widget)) {
+            loadSymbols();
+            orderButtons(widget);
+            arrangeLanguages(widget);
+            widget->installEventFilter(this); // a fallback language was added
+        }
+    }
+
+    bool eventFilter(QObject *object, QEvent *event) override {
+        if (event->type() == QEvent::LayoutRequest)
+            if (auto *window = qobject_cast<QWidget *>(object); window && isLanguageWindow(window)) arrangeLanguages(window);
+        auto *widget = event->type() == QEvent::Show ? qobject_cast<QWidget *>(object) : nullptr;
+        if (const QString symbol = widget ? messageSymbol(widget) : QString(); !symbol.isEmpty() && !widget->property("katerialMessage").toBool()) {
+            orderButtons(widget);
+            if (loadSymbols()) arrangeMessage(widget, symbol, false);
+            if (widget->property("katerialMessage").toBool()) {
+                QPalette palette = widget->palette();
+                palette.setColor(QPalette::Window, role("surface_container_high"));
+                widget->setPalette(palette);
+                fitMessage(widget);
+            }
+        }
+        return QProxyStyle::eventFilter(object, event);
+    }
+
+    int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *data) const override {
+        if (hint == SH_DialogButtonLayout && widget && (isLanguageWindow(widget->window()) || !messageSymbol(widget->window()).isEmpty())) return QDialogButtonBox::GnomeLayout;
+        return QProxyStyle::styleHint(hint, option, widget, data);
+    }
+
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override {
         const Paint paint(painter, option);
         const QRectF rect(option->rect);
@@ -38,8 +75,10 @@ public:
         case PE_PanelButtonCommand: {
             const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option);
             const bool flat = button && button->features.testFlag(QStyleOptionButton::Flat);
-            const QColor fill = isMain(option) ? role("primary") : flat ? Qt::transparent : role("surface_container_highest");
-            return paint.shape(rect.adjusted(1, 1, -1, -1), pressed(option) ? pressedRadius : rect.height(), fill, role(isMain(option) ? "on_primary" : "on_surface"));
+            QColor chosen = role("primary"); // the text button that the Enter key presses
+            chosen.setAlphaF(button && isText(button, widget) && button->features.testFlag(QStyleOptionButton::DefaultButton) ? 0.12 : 0);
+            const QColor fill = isMain(option, widget) ? role("primary") : flat ? chosen : role("surface_container_highest");
+            return paint.shape(rect.adjusted(1, 1, -1, -1), pressed(option) ? pressedRadius : rect.height(), fill, role(isMain(option, widget) ? "on_primary" : button && isText(button, widget) ? "primary" : "on_surface"));
         }
         case PE_PanelButtonTool: {
             const bool chosen = option->state.testFlag(State_On);
@@ -91,18 +130,27 @@ public:
         const Paint paint(painter, option);
         const QRectF rect(option->rect);
         switch (element) {
+        case CE_PushButton:
+            if (auto *button = qobject_cast<QPushButton *>(const_cast<QWidget *>(widget)); button && button->property("katerialSelect").toBool()) {
+                paint->setRenderHint(QPainter::Antialiasing);
+                return paintSelect(*painter, button);
+            }
+            break;
         case CE_PushButtonBevel: // Breeze would paint it itself
             if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option)) {
                 QStyleOptionButton copy(*button);
                 copy.features &= ~QStyleOptionButton::HasMenu; // the label has the arrow
+                if (isText(button, widget)) return drawPrimitive(PE_PanelButtonCommand, &copy, painter, widget); // Qt leaves out flat ones
                 return QCommonStyle::drawControl(element, &copy, painter, widget);
             }
             break;
         case CE_PushButtonLabel:
-            if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option); button && isMain(option)) {
+            if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option); button && (isMain(option, widget) || isText(button, widget))) {
+                const QColor content = role(isMain(option, widget) ? "on_primary" : "primary");
                 QStyleOptionButton copy(*button);
-                copy.palette.setColor(QPalette::ButtonText, role("on_primary"));
-                if (!copy.icon.isNull()) copy.icon = inColour(copy.icon, copy.iconSize, painter->device()->devicePixelRatioF(), role("on_primary"));
+                copy.palette.setColor(QPalette::ButtonText, content);
+                copy.palette.setColor(QPalette::WindowText, content); // Breeze has it on flat buttons
+                if (!copy.icon.isNull()) copy.icon = inColour(copy.icon, copy.iconSize, painter->device()->devicePixelRatioF(), content);
                 return QProxyStyle::drawControl(element, &copy, painter, widget);
             }
             break;
@@ -202,15 +250,35 @@ private:
     static constexpr qreal pressedRadius = 8, fieldRadius = 12, itemRadius = 8, groupRadius = 12, menuRadius = 8, tipRadius = 6;
     static constexpr qreal barHeight = 4, scrollWidth = 6, trackWidth = 8, handleLength = 20, handleThickness = 4, handleSpace = 4;
 
+    static bool loadSymbols() {
+        static const int font = QFontDatabase::addApplicationFont(qEnvironmentVariable("KATERIAL_SHARED") + "/fonts/KaterialSymbols.ttf");
+        return font >= 0;
+    }
+
     static QColor role(const char *name) { return (*theme())(name); }
     static bool pressed(const QStyleOption *option) { return option->state.testFlag(State_Sunken); }
     static bool isPlain(const QStyleOptionProgressBar *bar) { return bar->state.testFlag(State_Horizontal) && bar->maximum > bar->minimum; }
 
     /// Filled with the main colour: the button that the Enter key presses, or one that is switched on.
-    static bool isMain(const QStyleOption *option) {
+    static bool isMain(const QStyleOption *option, const QWidget *widget) {
         const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option);
         if (!button || !button->state.testFlag(State_Enabled)) return false;
+        if (widget && isArranged(widget->window())) return widget->property("katerialMain").toBool(); // not the one with the focus
         return button->state.testFlag(State_On) || (button->features.testFlag(QStyleOptionButton::DefaultButton) && !button->features.testFlag(QStyleOptionButton::Flat));
+    }
+
+    /// A dialog that is arranged as in the skin.
+    static bool isArranged(const QWidget *window) { return isLanguageWindow(window) || window->property("katerialMessage").toBool(); }
+
+    /// Puts the button that confirms at the edge, as Material 3 wants, instead of KDE's order. See styleHint.
+    static void orderButtons(QWidget *window) {
+        QEvent changed(QEvent::StyleChange); // the buttons only ask for their order then
+        for (auto *actions : window->findChildren<QDialogButtonBox *>()) QCoreApplication::sendEvent(actions, &changed);
+    }
+
+    /// A text button of a dialog that is arranged as in the skin.
+    static bool isText(const QStyleOptionButton *button, const QWidget *widget) {
+        return button->features.testFlag(QStyleOptionButton::Flat) && button->state.testFlag(State_Enabled) && widget && isArranged(widget->window());
     }
 
     static QIcon inColour(const QIcon &icon, const QSize &size, qreal scale, const QColor &colour) {

@@ -184,7 +184,7 @@ Keep these; each one fixes something that went wrong while trying it out.
 
 | Do not | Because |
 |---|---|
-| Add an `app.desktop` with `Exec=kdialog` | It would appear on the Katerial Reskin page, be switched on by new installs, and send every script's `kdialog` call to this skin |
+| Add an `app.desktop` with `Exec=kdialog` | It would appear on the Material Reskin page, be switched on by new installs, and send every script's `kdialog` call to this skin |
 | Remove the check in `menu.sh` | Without an `app.desktop` the script stops halfway, and the skinned apps lose their menu entries and commands |
 | Give the path buttons the normal button painting | `KUrlNavigatorButton` draws its own name and arrow. `paintCrumb` only paints behind them |
 | Remove the fixed height of `KUrlNavigator` | KDE fixes it at 27px before the stylesheet is loaded, so the bar would be cut off |

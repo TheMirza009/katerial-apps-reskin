@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Konsole
+Icon=utilities-terminal
+Exec=konsole
+Categories=Qt;KDE;System;TerminalEmulator;

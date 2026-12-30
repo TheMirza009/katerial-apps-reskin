@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Installs in throwaway home folders, uses the Katerial Reskin page there in both styles, updates, breaks
+# Installs in throwaway home folders, uses the Material Reskin page there in both styles, updates, breaks
 # the page and uninstalls. It checks the files after each step. The pictures are in src/build/pictures/install/.
 set -uo pipefail
 tests="$(cd "$(dirname "$0")" && pwd)"
@@ -55,7 +55,7 @@ everyday() {
     before="$(own_files)"
 
     echo | "$project/install.sh" >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
-    check "Enter means yes" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,system-monitor,system-settings,users,volume-control,wifi-ethernet" ]
+    check "Enter means yes" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,konsole,system-monitor,system-settings,users,volume-control,wifi-ethernet" ]
     check "System Settings opens with the skin from the menu" opens systemsettings.desktop system-settings/run.sh
     check "System Settings opens with the skin by its command" is_ours systemsettings
     check "a page opens with the skin by its command" is_ours kcmshell6
@@ -65,6 +65,8 @@ everyday() {
     check "the file dialog of other apps has the skin" answers org.freedesktop.impl.portal.desktop.kde file-dialog
     check "Ark opens with the skin from the menu, also for archives" grep -qxF "Exec=\"$installed/skins/ark/run.sh\" %U" "$entries/org.kde.ark.desktop"
     check "Ark opens with the skin by its command" is_ours ark
+    check "Konsole opens with the skin from the menu" opens org.kde.konsole.desktop konsole/run.sh
+    check "Konsole opens with the skin by its command" is_ours konsole
     check "there are no extra menu entries" [ -z "$(cd "$entries" && ls | grep -i katerial)" ]
 
     open_page skin-off "$switch;$apply"
@@ -75,13 +77,14 @@ everyday() {
     check "also the file dialog" [ -z "$(ls "$services")" ]
     check "also Dolphin" [ ! -e "$entries/org.kde.dolphin.desktop" -a ! -e "$HOME/.local/bin/dolphin" ]
     check "also Ark" [ ! -e "$entries/org.kde.ark.desktop" -a ! -e "$HOME/.local/bin/ark" ]
+    check "also Konsole" [ ! -e "$entries/org.kde.konsole.desktop" -a ! -e "$HOME/.local/bin/konsole" ]
 
     open_page normal-on "$switch;choose System Settings;$apply"
-    check "page, normal style: switched on without System Settings" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,system-monitor,users,volume-control,wifi-ethernet" ]
+    check "page, normal style: switched on without System Settings" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,konsole,system-monitor,users,volume-control,wifi-ethernet" ]
     check "System Settings stays normal" opens systemsettings.desktop system-settings/normal.sh
     check "the others open with the skin" is_ours kcmshell6
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1
-    check "an update keeps the choice" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,system-monitor,users,volume-control,wifi-ethernet" ]
+    check "an update keeps the choice" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,konsole,system-monitor,users,volume-control,wifi-ethernet" ]
 
     open_page normal-all "$down;choose System Settings;$apply"
     check "page, normal style: System Settings switched on" opens systemsettings.desktop system-settings/run.sh
@@ -138,14 +141,17 @@ basic_look() {
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
     check "the basic look is off by default" is_normal plasma-discover
     open_page basic-on "$basic;choose Haruna;$apply"
-    check "page, skinned: basic look switched on without Haruna" [ "$(chosen Basic)" = "plasma-discover,kinfocenter,spectacle,konsole,kmenuedit,plasma-emojier,plasma-welcome,drkonqi-coredump-gui" ]
+    check "page, skinned: basic look switched on without Haruna" [ "$(chosen Basic)" = "plasma-discover,kinfocenter,spectacle,kmenuedit,plasma-emojier,plasma-welcome,drkonqi-coredump-gui" ]
     check "Discover has it from the menu" has_basic org.kde.discover.desktop plasma-discover
     check "and by its command" is_ours plasma-discover
     check "Spectacle has it from the menu, and is not started another way" has_basic org.kde.spectacle.desktop spectacle
     check "(no D-Bus start)" [ -z "$(grep DBusActivatable "$entries/org.kde.spectacle.desktop")" ]
     check "Haruna opens as before" is_normal haruna
+    # Konsole has a skin of its own, but no other app shows as easily what the programs it opens get.
+    "$tests/drive.sh" "wait 4000;shot $pictures/konsole-basic.png;quit" "$installed/shared/launch.sh" --basic konsole -e sh -c "env >'$HOME/inside-basic.txt'; sleep 9" >"$HOME/konsole-basic.log" 2>&1
+    check "programs opened from an app with the basic look do not get it" [ -s "$HOME/inside-basic.txt" -a -z "$(grep -E '^QT_STYLE_OVERRIDE|^QT_PLUGIN_PATH=.*katerial-reskin' "$HOME/inside-basic.txt")" ]
     "$tests/drive.sh" "wait 4000;shot $pictures/konsole.png;quit" konsole -e sh -c "env >'$HOME/inside.txt'; sleep 9" >"$HOME/konsole.log" 2>&1
-    check "programs opened from Konsole do not get the look" [ -s "$HOME/inside.txt" -a -z "$(grep -E '^QT_STYLE_OVERRIDE|^QT_PLUGIN_PATH=.*katerial-reskin' "$HOME/inside.txt")" ]
+    check "programs opened from Konsole do not get the skin" [ -s "$HOME/inside.txt" -a -z "$(grep -E '^QT_STYLE_OVERRIDE|^KATERIAL_(VIEW|OPENS)|^XDG_CONFIG_DIRS=.*katerial|^QT_PLUGIN_PATH=.*katerial-reskin' "$HOME/inside.txt")" ]
 
     open_page all-off "$switch;$basic;$apply"
     check "page, skinned: basic look and skins switched off" [ -z "$(chosen)$(chosen Basic)" ]
@@ -155,13 +161,14 @@ basic_look() {
     check "page, normal style: basic look switched off" is_normal plasma-discover
     check "its menu entry is KDE's again" [ ! -e "$entries/org.kde.discover.desktop" ]
 
-    # Dolphin and Ark had the basic look before they got a skin.
-    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Basic dolphin,ark,konsole
+    # Dolphin, Ark and Konsole had the basic look before they got a skin.
+    kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Basic dolphin,ark,konsole,kmenuedit
     "$project/install.sh" >"$HOME/install.log" 2>&1
-    check "an update takes apps with a skin of their own out of the basic look" [ "$(chosen Basic)" = konsole ]
+    check "an update takes apps with a skin of their own out of the basic look" [ "$(chosen Basic)" = kmenuedit ]
     check "and keeps the skin off for Dolphin" is_normal dolphin
     check "and for Ark" is_normal ark
-    check "the other app keeps the basic look" is_ours konsole
+    check "and for Konsole" is_normal konsole
+    check "the other app keeps the basic look" is_ours kmenuedit
 }
 
 # ── Apps that are installed later ────────────────────────────────────────────
@@ -174,7 +181,7 @@ later() {
     PATH="$HOME/.local/bin:$HOME/bin"
     add_ark() { ln -s /usr/bin/ark "$HOME/bin/ark"; }
     open_app() { "$tests/drive.sh" "wait 4000;quit" kcmshell6 kcm_users >>"$HOME/users.log" 2>&1; }
-    local all="bluetooth,dolphin,file-dialog,system-monitor,system-settings,users,volume-control,wifi-ethernet"
+    local all="bluetooth,dolphin,file-dialog,konsole,system-monitor,system-settings,users,volume-control,wifi-ethernet"
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
     check "without Ark, the others are chosen" [ "$(chosen)" = "$all" ]
     open_app

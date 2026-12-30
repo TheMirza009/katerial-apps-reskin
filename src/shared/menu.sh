@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Makes the user's menu entries and commands fit the choice on the Katerial Reskin page. An app that
+# Makes the user's menu entries and commands fit the choice on the Material Reskin page. An app that
 # opens with the skin or the basic look gets a changed copy of its menu entry, and a stand-in for its command in
 # ~/.local/bin (see command.sh). System Settings always gets them, because without the skin it
 # still has our page (see its normal.sh). A skin with X-Katerial-DBus in its app.desktop also answers that

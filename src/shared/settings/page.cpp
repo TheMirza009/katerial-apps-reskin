@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Katerial Reskin page in System Settings, with the skin and in KDE's normal style. What it saves is
+// The Material Reskin page in System Settings, with the skin and in KDE's normal style. What it saves is
 // read by style/theme.h, style/katerial.cpp, menu.sh and command.sh.
 #include "settings.h"
 #include <KConfigGroup>

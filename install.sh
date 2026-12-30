@@ -72,7 +72,7 @@ cp "$cache/build/share/icons/KaterialReskin/symbols/katerial-reskin.svg" "$data/
 "$target/shared/menu.sh"
 
 echo
-echo "Installed. Choose the colours and which apps open with the skin in System Settings, under Colours & Themes > Katerial Reskin."
+echo "Installed. Choose the colours and which apps open with the skin in System Settings, under Colours & Themes > Material Reskin."
 if [[ "$(readlink -f "$(command -v systemsettings)")" != "$target/shared/command.sh" ]]; then
     echo "For now this only works from your app menu. Buttons and shortcuts follow when ~/.local/bin comes first in your PATH; on some systems logging in again is enough."
 fi

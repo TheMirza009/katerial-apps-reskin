@@ -3,7 +3,6 @@
 plasma-discover      org.kde.discover
 kinfocenter          org.kde.kinfocenter
 spectacle            org.kde.spectacle
-konsole              org.kde.konsole
 haruna               org.kde.haruna
 kmenuedit            org.kde.kmenuedit
 plasma-emojier       org.kde.plasma.emojier

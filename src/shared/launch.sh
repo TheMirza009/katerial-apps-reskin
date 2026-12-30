@@ -147,7 +147,7 @@ fi
 
 # ── Open it ──────────────────────────────────────────────────────────────────
 
-# An app that was installed after the choice on the Katerial Reskin page gets its skin now, for the next time it opens.
+# An app that was installed after the choice on the Material Reskin page gets its skin now, for the next time it opens.
 [[ "$shared" != "${XDG_DATA_HOME:-$HOME/.local/share}/katerial-reskin/shared" ]] || "$shared/menu.sh" --if-new </dev/null >/dev/null 2>&1 &
 
 # The skin deletes this file once the app is up and running, so a later crash is not blamed on the start.

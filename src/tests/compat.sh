@@ -11,7 +11,7 @@ set -uo pipefail
 tests="$(cd "$(dirname "$0")" && pwd)"
 source_folder="$(dirname "$tests")"
 pictures="${PICTURES:-$source_folder/build/pictures}"
-all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin ark file-dialog"
+all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin ark konsole file-dialog"
 at_once="${AT_ONCE:-5}" # apps open at the same time
 
 # ── Cases ────────────────────────────────────────────────────────────────────
@@ -23,7 +23,7 @@ at_once="${AT_ONCE:-5}" # apps open at the same time
 shell_colours='.local/state/quickshell/user/generated/colors.json'
 hide() { for file in "$@"; do [[ ! -e "$file" ]] || sandbox+=" --ro-bind /dev/null '$file'"; done; }
 use_shell_colours() { mkdir -p "$home/$(dirname "$shell_colours")"; cat >"$home/$shell_colours"; }
-use_settings() { printf "$1" >"$home/.config/katerialreskinrc"; } # what the Katerial Reskin page saves
+use_settings() { printf "$1" >"$home/.config/katerialreskinrc"; } # what the Material Reskin page saves
 use_scheme() { cat "/usr/share/color-schemes/$1.colors" >>"$home/.config/kdeglobals"; }
 without() { # <command ...>: they are not installed. bash also finds files it cannot run, so hiding them is not enough.
     mkdir -p "$home/bin"
@@ -77,7 +77,7 @@ exec "$@"
 EOF
     chmod +x "$wrapper"
 }
-about[main-colour]="A green main colour is chosen on the Katerial Reskin page"
+about[main-colour]="A green main colour is chosen on the Material Reskin page"
 case_main-colour() { use_settings '[Colours]\nSource=built-in\nMainColour=#4a8a3c\n'; no_matugen; }
 about[other-mode]="Light is chosen, but the shell made dark colours"
 case_other-mode() { use_shell_colours <"$source_folder/shared/palettes/dark.json"; use_settings '[Colours]\nMode=light\n'; }
@@ -222,7 +222,7 @@ open_app() { # <case folder> <app>, with the case's settings from its "setup" fi
         rebuild) [[ -s "$picture" && $normal == 0 ]] && grep -q "$HOME/bin/plasmashell" "$XDG_CACHE_HOME/katerial-reskin/build/versions" || result=FAILED ;;
         nothing) grep -q 'is not installed' "$log" || result=FAILED ;;
     esac
-    printf '%-7s %-18s %-16s %s\n' "$result" "$(basename "$1")" "$2" "$(sed -n 's/^Katerial Reskin: //p' "$log" | tr '\n' ' ')" | tee -a "$1/result"
+    printf '%-7s %-18s %-16s %s\n' "$result" "$(basename "$1")" "$2" "$(sed -n 's/^Material Reskin: //p' "$log" | tr '\n' ' ')" | tee -a "$1/result"
 }
 
 prepare() { # <case>: writes the "setup" file

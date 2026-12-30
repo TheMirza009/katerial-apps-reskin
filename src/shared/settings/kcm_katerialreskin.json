@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Colours of the skinned apps, and which apps open with the skin",
         "Icon": "katerial-reskin",
-        "Name": "Katerial Reskin"
+        "Name": "Material Reskin"
     },
     "X-KDE-Keywords": "katerial,reskin,skin,material,theme,colour,color,dark,light,wallpaper,matugen,default",
     "X-KDE-System-Settings-Parent-Category": "themes",

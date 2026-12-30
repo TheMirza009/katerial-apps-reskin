@@ -4,6 +4,7 @@
 //                           drag X1 Y1 X2 Y2 : presses, moves there with the button held, releases
 //                           pull X1 Y1 X2 Y2 : the same without releasing, for pictures during a drag
 //                           wheel X Y DELTA | key NAME | type TEXT | choose NAME | shot FILE | tree | quit
+//                           grab FILE : a picture of only the newest dialog, at the size it wants to have
 //                           ready : waits for the window, prints how long it took since KATERIAL_TEST_BEGIN | memory
 //                           choose : clicks the button, switch or list entry with that name
 //                           action NAME : runs a menu entry by the name in the app's code, without opening the menu
@@ -28,6 +29,7 @@
 class Driver : public QObject {
     Q_OBJECT
 public:
+    const qint64 begin = qEnvironmentVariable("KATERIAL_TEST_BEGIN").toLongLong(); // read at once: Konsole's skin removes our variables
     Driver() : steps(qEnvironmentVariable("KATERIAL_STEPS").split(';', Qt::SkipEmptyParts)) { QTimer::singleShot(0, this, &Driver::next); }
 
 private:
@@ -62,7 +64,7 @@ private:
         if (verb == "wait") pause = words.value(1).toInt();
         else if (verb == "ready") {
             if (!window() || !window()->isExposed()) steps.prepend(step), pause = 5;
-            else qWarning("driver: window after %lld ms", QDateTime::currentMSecsSinceEpoch() - qEnvironmentVariable("KATERIAL_TEST_BEGIN").toLongLong());
+            else qWarning("driver: window after %lld ms", QDateTime::currentMSecsSinceEpoch() - begin);
         } else if (verb == "memory") {
             QFile usage("/proc/self/smaps_rollup"); // Pss: shared libraries count for each app's part
             if (usage.open(QIODevice::ReadOnly))
@@ -70,6 +72,10 @@ private:
         }
         else if (verb == "quit") return QCoreApplication::exit(0);
         else if (verb == "shot") return shot(words.value(1));
+        else if (verb == "grab") { // only the newest dialog, at the size it wants
+            QWidget *top = window() ? QWidget::find(window()->winId()) : nullptr;
+            if (top) top->adjustSize(), top->grab().save(words.value(1));
+        }
         else if (verb == "tree") {
             for (QWidget *top : QApplication::topLevelWidgets())
                 if (top->isVisible()) tree(top, 0);

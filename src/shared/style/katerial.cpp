@@ -2,6 +2,7 @@
 // Material 3 Expressive look and motion for KDE and Qt Widgets apps, loaded as a Qt style.
 // It only paints and animates widgets. It never touches what an app does.
 #include "basic.h"
+#include "dialogs.h"
 #include "motion.h"
 #include "quick.h"
 #include <KIconLoader>
@@ -28,6 +29,7 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QProcessEnvironment>
 #include <QProgressBar>
 #include <QProxyStyle>
 #include <QPushButton>
@@ -63,6 +65,10 @@ static const QHash<QString, QString> tabIcons {
     // Dolphin's settings
     { "Folders & Tabs", "tab" }, { "Previews", "preview" }, { "Confirmations", "check_circle" }, { "Panels", "view_sidebar" }, { "Status & Location bars", "toolbar" },
     { "Content Display", "description" }, { "Icons", "grid_view" }, { "Compact", "view_comfy_alt" }, { "Details", "view_list" }, { "Columns", "view_column" },
+    // Konsole's settings and profiles. Other apps have tabs with the same names.
+    { "konsole:General Settings", "settings" }, { "konsole:Semantic Integration", "terminal" }, { "konsole:Colour scheme & font", "palette" }, { "konsole:Color scheme & font", "palette" }, { "konsole:Cursor", "title" },
+    { "konsole:Miscellaneous", "more_horiz" }, { "konsole:Complex Text Layout", "language" }, { "konsole:Badge Overlay", "sell" }, { "konsole:Text interaction", "touch_app" },
+    { "konsole:Appearance", "palette" }, { "konsole:Behaviour", "touch_app" }, { "konsole:Behavior", "touch_app" }, { "konsole:Splits", "left_panel_open" },
 };
 static const QString defaultTabIcon = "tune";
 
@@ -71,6 +77,8 @@ static const QHash<QString, QString> pageSymbols {
     { "utilities-file-archiver", "settings" }, { "preferences-desktop-icons", "unarchive" }, { "preferences-plugin", "widgets" }, { "image", "image" },
     { "dolphin:org.kde.dolphin", "dashboard" }, { "dolphin:dolphin-settings-interface", "dashboard" }, { "dolphin:preferences-desktop-icons", "visibility" }, { "dolphin:dolphin-settings-view", "visibility" },
     { "dolphin:preferences-desktop-menu-edit", "list_alt" }, { "dolphin:preferences-desktop", "list_alt" }, { "dolphin:user-trash", "delete" }, { "dolphin:preferences-desktop-locale", "feedback" },
+    { "konsole:utilities-terminal", "terminal" }, { "konsole:configure", "tune" }, { "konsole:memory", "memory" }, { "konsole:preferences-tabs", "tab" }, { "konsole:folder-temp", "folder" }, { "konsole:image-jpeg", "image" }, { "konsole:image-x-generic", "image" },
+    { "konsole:kcolorchooser", "palette" }, { "konsole:color", "palette" }, { "konsole:colors", "palette" }, { "konsole:preferences-desktop-theme", "palette" }, { "konsole:preferences-desktop-color", "palette" }, { "konsole:color-schemes", "palette" }, { "konsole:preferences-scroll", "swap_vert" }, { "konsole:input-keyboard", "keyboard" }, { "konsole:input-mouse", "mouse" }, { "konsole:preferences-other", "more_horiz" },
 };
 
 // Menus: symbols for entries without a usable icon, by their name in the code
@@ -78,6 +86,11 @@ static const QHash<QString, QString> menuSymbols {
     { "archive", "folder_zip" }, { "ark_file", "draft" }, { "file", "draft" }, { "edit", "edit" }, { "view", "visibility" }, { "go", "explore" },
     { "tools", "build" }, { "settings", "settings" }, { "help", "help" }, { "no_entries", "block" }, { "replace_location", "edit" },
     { "Audio", "music_note" }, { "Document", "description" }, { "Image", "image" }, { "Video", "movie" }, { "Other", "more_horiz" }, { "basic_actions", "touch_app" },
+    // Konsole
+    { "bookmark", "bookmarks" }, { "plugins", "widgets" }, { "copy-input-to", "keyboard" }, { "send-signal", "send" }, { "toolbars_submenu_action", "toolbar" }, { "file-autosave", "save" },
+    { "view-split", "left_panel_open" }, { "split-view-auto", "auto_awesome" }, { "split-view-auto-next-tab", "tab" }, { "equal-size-view", "balance" }, { "expand-active-view", "open_in_full" }, { "shrink-active-view", "zoom_in_map" },
+    { "load-layout", "file_open" }, { "save-layout", "save" }, { "reset-font-size", "restart_alt" },
+    { "sigstop-signal", "pause" }, { "sigcont-signal", "play_arrow" }, { "sighup-signal", "link_off" }, { "sigint-signal", "cancel" }, { "sigterm-signal", "stop" }, { "sigkill-signal", "block" }, { "sigusr1-signal", "person" }, { "sigusr2-signal", "person" },
     { "view_zoom_in", "zoom_in" }, { "view_zoom_out", "zoom_out" }, { "view_zoom_reset", "zoom_in_map" }, // Dolphin's own icons for them are black
 };
 
@@ -85,11 +98,7 @@ static const QHash<QString, QString> menuSymbols {
 static constexpr int columnWidth = 480, rowPadding = 18, rowHeight = 28, cardPadding = 8, headingHeight = 50, fieldHeight = 38;
 
 // Material 3 outlined text field (md.comp.outlined-text-field). Text padding is in wifi-ethernet/theme.qss.in.
-static constexpr int fieldTop = 8; // half the label's line, which rests on the outline
 static constexpr int fieldSpaceBelow = 14;
-static constexpr int fieldRadius = 16, fieldFocusRadius = 4, fieldTextStart = 16, fieldLabelGap = 4;
-static constexpr int fieldLabelSize = 12, fieldTextSize = 16;
-static constexpr int selectHeight = 56; // with the half of its name above the box
 
 // System Settings' classic pages with loose settings, which get a card: the widget that lays them out
 static const QSet<QString> loosePages { "ProxyDialogUI", "KWinScreenEdgesConfigUI", "tab" };
@@ -110,14 +119,10 @@ static constexpr int zoomButton = 32; // in Dolphin's view menu
 static constexpr int submenuGap = 4; // between a menu and the one it opens
 static constexpr int menuIcon = 20, menuIconStart = 12, menuTextStart = 44, menuTextEnd = 16; // as the padding in ark/theme.qss.in
 static constexpr int pageTileWidth = 92, pageTileHeight = 76, pageIcon = 28; // in the sidebar of a settings window
+static constexpr int tabTitleHeight = 44; // the name of a tab above its page in a settings window, as in theme.qss.in
+static constexpr int lowScreen = 800; // on a lower one the pages with tabs in a settings window scroll
 static constexpr int propertiesWidth = 560, propertiesHeight = 750, propertiesPadding = 24, propertiesName = 116; // Dolphin's Properties window, as in Wayfinder
 static constexpr int moreButton = 24; // at the end of its toolbar when it is too narrow, as in theme.qss.in
-
-/// The name of a tab or button as people see it: "&" marks its shortcut key, "&&" is a real one.
-inline QString withoutShortcut(QString name) {
-    static const QRegularExpression mark("&(.?)");
-    return name.replace(mark, "\\1");
-}
 
 // ── Volume Control ───────────────────────────────────────────────────────────
 
@@ -150,8 +155,14 @@ inline bool inArk() {
     return is;
 }
 
+/// Konsole's window has a class name of its own, but its settings and menus do not.
+inline bool inKonsole() {
+    static const bool is = QFileInfo(QCoreApplication::applicationFilePath()).fileName() == "konsole";
+    return is;
+}
+
 /// These apps have menus with a card around every group. See paintMenu.
-inline bool hasCardMenus() { return inArk() || inDolphin(); }
+inline bool hasCardMenus() { return inArk() || inDolphin() || inKonsole(); }
 
 /// Dolphin's window with the properties of files.
 inline bool isProperties(const QWidget *widget) { return inDolphin() && widget->inherits("KPropertiesDialog"); }
@@ -208,7 +219,8 @@ public:
     // stylesheet cannot reach them. For the tree see joinTreeRow.
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override {
         if (element == PE_PanelItemViewItem && isFileArea(widget)) return paintFile(option, painter);
-        if (element == PE_IndicatorTabClose && inDolphin()) return paintTabClose(option, painter);
+        if (isPathArrow(element, widget)) return paintPathArrow(element, option, painter, widget);
+        if (element == PE_IndicatorTabClose && (inDolphin() || inKonsole())) return paintTabClose(option, painter, widget);
         if (element == PE_PanelStatusBar && widget && widget->inherits("DolphinStatusBar")) return;
         if (element == PE_FrameLineEdit && widget && widget->inherits("Search::ChipBase")) {
             painter->save();
@@ -274,7 +286,7 @@ public:
         if ((metric == PM_TabCloseIndicatorWidth || metric == PM_TabCloseIndicatorHeight) && inDolphin()) return metric == PM_TabCloseIndicatorWidth ? 24 : 24 + dolphinSpace; // see paintTabClose
         if (metric == PM_HeaderMargin && !widget && inDolphin()) return titleMargin;
         if (metric == PM_ToolBarExtensionExtent && hasCardMenus() && isMainToolbar(widget)) return buttonSize; // as its own three dots
-        if (metric == PM_ToolBarExtensionExtent && (inDolphin() || inArk() || fileDialogOf(const_cast<QWidget *>(widget)))) return moreButton;
+        if (metric == PM_ToolBarExtensionExtent && (hasCardMenus() || fileDialogOf(const_cast<QWidget *>(widget)))) return moreButton;
         return QProxyStyle::pixelMetric(metric, option, widget);
     }
 
@@ -286,6 +298,11 @@ public:
     void polish(QWidget *widget) override {
         QProxyStyle::polish(widget);
         if (widget->property("katerial").toBool()) return;
+        if (isTerminal(widget) || isFontSample(widget)) {
+            keepFont(widget); // the stylesheet comes after this
+            widget->installEventFilter(this); // see eventFilter
+            if (isTerminal(widget)) return;
+        }
         if (widget->inherits("KDEPrivate::KUrlNavigatorButtonBase")) { // draw themselves, with arrows
             if (widget->inherits("KDEPrivate::KUrlNavigatorButton")) widget->installEventFilter(this); // see paintCrumb
             return;
@@ -306,7 +323,10 @@ public:
             return;
         }
         if (hasCardMenus()) { // their settings windows
-            if (widget->inherits("KPageDialog") && !isProperties(widget) && widget->layout()) widget->layout()->setContentsMargins(groupSpace, groupSpace, groupSpace, groupSpace);
+            if (widget->inherits("KPageDialog") && !isProperties(widget) && widget->layout()) {
+                widget->layout()->setContentsMargins(groupSpace, groupSpace, groupSpace, groupSpace);
+                widget->installEventFilter(this); // see widenForTabs
+            }
             if (auto *pages = qobject_cast<QListView *>(widget); pages && widget->inherits("KDEPrivate::KPageListView"))
                 QTimer::singleShot(0, pages, [this, pages] { // KDE sets its own delegate after this
                     arrangePages(pages);
@@ -335,10 +355,6 @@ public:
             }
             if (widget->inherits("KMessageWidget") || widget->inherits("WelcomeView")) widget->installEventFilter(this); // see eventFilter
             if (widget->inherits("KDirOperator") && widget->screen()->availableGeometry().height() >= 600) widget->setMinimumHeight(230); // else its window for adding files shows only three
-            if (isLanguageWindow(widget)) {
-                arrangeLanguages(widget);
-                widget->installEventFilter(this); // a fallback language was added, see eventFilter
-            }
         }
         if (inDolphin()) {
             if (qobject_cast<QSplitter *>(widget) && isMainToolbar(widget->parentWidget())) widget->setMinimumWidth(shortPath); // else the buttons after it are hidden early
@@ -359,6 +375,7 @@ public:
                 if (auto *text = widget->findChild<QLabel *>()) text->setFixedHeight(qMax(30, text->fontMetrics().height()));
             }
             if (widget->inherits("StatusBarSpaceInfo")) widget->setFixedHeight(36); // as high as the zoom slider, for the same reason
+            if (widget->inherits("KCapacityBar") && widget->parentWidget() && widget->parentWidget()->inherits("StatusBarSpaceInfo")) widget->installEventFilter(this); // see paintSpace
             if (widget->inherits("FoldersTabsSettingsPage")) QTimer::singleShot(0, widget, [widget] { makeTabScrollable(widget); }); // it can't move while being shown
             if (widget->inherits("SelectionMode::BottomBarContentsContainer") && widget->layout()) widget->layout()->setSpacing(dolphinSpace);
             if (isSelectionBar(widget) || panelSpace(widget) > 0) {
@@ -384,12 +401,19 @@ public:
             widget->installEventFilter(this); // see arrangeActions
             return;
         }
-        if (isQuestion(widget)) {
+        if (isLanguageWindow(widget)) {
+            arrangeLanguages(widget);
+            widget->installEventFilter(this); // a fallback language was added, see eventFilter
+            return;
+        }
+        if (!messageSymbol(widget).isEmpty()) {
+            widget->setProperty("katerialDialog", true); // for the stylesheet
             widget->installEventFilter(this); // it is still empty now, see eventFilter
             return;
         }
         if (widget->inherits("KMessageDialog")) {
-            arrangeMessage(widget);
+            widget->setProperty("katerialDialog", true);
+            arrangeMessage(widget, {}, true);
             return;
         }
         if (widget->inherits("CustomTitle")) {
@@ -425,7 +449,8 @@ public:
             if (cardOf(button) && name.endsWith("ToggleButton")) button->setFixedSize(buttonSize, buttonSize);
             if (isZoomButton(button)) button->setFixedSize(zoomButton, zoomButton); // Dolphin wants them as high as its text
         } else if (auto *tabs = qobject_cast<QTabWidget *>(widget)) {
-            if (!tabs->inherits("DolphinTabWidget")) watchPages(tabs); // folders open at once
+            if (inKonsole() && !isTerminalTabs(tabs)) tabs->setDocumentMode(false); // in its settings: else they are as wide as the window
+            if (!tabs->inherits("DolphinTabWidget") && !isTerminalTabs(tabs)) watchPages(tabs); // folders and terminals open at once
         } else if (auto *spin = qobject_cast<QAbstractSpinBox *>(widget)) {
             const auto *date = qobject_cast<QDateTimeEdit *>(spin);
             if (!date || !date->calendarPopup()) spin->setButtonSymbols(QAbstractSpinBox::NoButtons); // arrow keys and scrolling still work
@@ -468,6 +493,7 @@ public:
     bool eventFilter(QObject *object, QEvent *event) override {
         auto *widget = qobject_cast<QWidget *>(object);
         if (!widget) return false;
+        if (isTerminal(widget) || isFontSample(widget)) return event->type() == QEvent::FontChange && !keepFont(widget);
         if (auto *menu = qobject_cast<QMenu *>(widget); menu && event->type() == QEvent::Show && hasCardMenus()) nameCopies(menu);
         if (event->type() == QEvent::Paint && widget->parentWidget() && widget->parentWidget()->inherits("KDEPrivate::KPageListView")) {
             paintChosenPage(static_cast<QListView *>(widget->parentWidget())); // the view adds its pages
@@ -475,6 +501,18 @@ public:
         }
         if (isProperties(widget)) {
             if (event->type() == QEvent::Show) arrangeProperties(widget);
+            return false;
+        }
+        if (hasCardMenus() && widget->inherits("KPageDialog")) {
+            if (event->type() == QEvent::Show) QTimer::singleShot(0, widget, [widget] { // its pages get their width at the same moment
+                if (widget->screen()->availableGeometry().height() < lowScreen)
+                    for (auto *tabs : widget->findChildren<QTabWidget *>()) {
+                        if (auto *around = qobject_cast<QBoxLayout *>(tabs->parentWidget()->layout())) around->setStretchFactor(tabs, 100); // over the empty space below it
+                        for (int index = 0; index < tabs->count(); ++index)
+                            if (!qobject_cast<QScrollArea *>(tabs->widget(index))) makeTabScrollable(tabs->widget(index));
+                    }
+                widenForTabs(widget);
+            });
             return false;
         }
         if (widget->inherits("Baloo::FileMetaDataWidget")) {
@@ -501,12 +539,10 @@ public:
                 bar->style()->polish(bar);
             }
         }
-        if (isQuestion(widget)) {
+        if (const QString symbol = messageSymbol(widget); !symbol.isEmpty()) {
             if (event->type() == QEvent::Show && !widget->property("katerialMessage").toBool()) {
-                arrangeMessage(widget);
-                widget->setMinimumSize(0, 0); // KDE fixed its size for the old contents
-                widget->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
-                widget->adjustSize();
+                arrangeMessage(widget, symbol, true);
+                if (widget->property("katerialMessage").toBool()) fitMessage(widget);
             }
             return false;
         }
@@ -535,7 +571,7 @@ public:
                 });
             return false;
         }
-        if (inArk() && isLanguageWindow(widget)) {
+        if (isLanguageWindow(widget)) {
             if (event->type() == QEvent::LayoutRequest) arrangeLanguages(widget);
             return false;
         }
@@ -640,6 +676,12 @@ private:
     static void leaveAppsAlone() {
         restoreVariables({ "QT_PLUGIN_PATH", "QT_STYLE_OVERRIDE", "QT_QPA_PLATFORMTHEME", "QT_QUICK_CONTROLS_STYLE", "QML_IMPORT_PATH", "KDE_KIRIGAMI_FORMS_STYLE" });
         for (const char *name : { "KATERIAL_VIEW", "KATERIAL_HIGHLIGHT", "KATERIAL_OPENS_APPS" }) qunsetenv(name);
+        if (!inKonsole()) return;
+        // A terminal shows its variables to everything that runs in it. KDE has read the skin's settings by now, but it still looks
+        // for icons in XDG_DATA_DIRS. For other programs that is only one more folder, with icon themes that they do not use.
+        restoreVariables({ "XDG_CONFIG_DIRS" });
+        for (const QString &name : QProcessEnvironment::systemEnvironment().keys())
+            if (name.startsWith("KATERIAL_")) qunsetenv(name.toLatin1().constData());
     }
 
     // Only this app gets the fonts that come with the skin. An installed Google Sans Flex is used as it is.
@@ -657,6 +699,26 @@ private:
         return isSelectionButton(widget) || qobject_cast<QTabBar *>(widget) || qobject_cast<QSlider *>(widget) || qobject_cast<QCheckBox *>(widget)
             || qobject_cast<QProgressBar *>(widget) || qobject_cast<QPushButton *>(widget) || qobject_cast<QRadioButton *>(widget)
             || (widget->objectName() == "nameLabel" && !widget->inherits("ElidingLabel") && cardOf(widget));
+    }
+
+    /// The terminal in Konsole and in Dolphin's panel. Everything inside it belongs to the user's profile.
+    static bool isTerminal(const QWidget *widget) { return widget->inherits("Konsole::TerminalDisplay"); }
+
+    /// Konsole's tabs, and the bar with their names. Konsole paints the colours that people give to tabs itself, so the bar only
+    /// gets a stylesheet.
+    static bool isTerminalTabs(const QWidget *widget) { return widget->inherits("Konsole::TabbedViewContainer") || widget->inherits("Konsole::DetachableTabBar"); }
+
+    /// The text in Konsole's window for choosing a font, which shows that font.
+    static bool isFontSample(const QWidget *widget) { return inKonsole() && widget->inherits("QTextEdit") && widget->window()->inherits("Konsole::FontDialog"); }
+
+    /// The stylesheet's font also reaches the terminal, which has the letters of its profile in place. The stylesheet has sizes in
+    /// pixels and a profile has them in points, so this tells them apart. False when the profile's font had to be put back.
+    static bool keepFont(QWidget *terminal) {
+        const QVariant own = terminal->property("katerialFont");
+        if (terminal->font().pixelSize() < 0) return terminal->setProperty("katerialFont", terminal->font()), true;
+        if (!own.isValid()) return true;
+        terminal->setFont(own.value<QFont>());
+        return false;
     }
 
     // Lets the stylesheet's rounded popup corners show what is behind them.
@@ -679,11 +741,6 @@ private:
     /// The combo box in the path bar, which holds the path while it is text.
     static bool isPathText(const QWidget *widget) {
         return qobject_cast<const QComboBox *>(widget) && widget->parentWidget() && widget->parentWidget()->inherits("KUrlNavigator");
-    }
-
-    /// The older kind of question box, which the file dialog asks with before it overwrites a file.
-    static bool isQuestion(const QWidget *widget) {
-        return qobject_cast<const QDialog *>(widget) && widget->objectName() == "warningYesNo" && fileDialogOf(widget->parentWidget());
     }
 
     /// Ark only selects the name. This shows the whole row as chosen or under the mouse, in one shape as wide as the
@@ -795,7 +852,7 @@ private:
     }
 
     static bool isMainToolbar(const QWidget *widget) {
-        return qobject_cast<const QToolBar *>(widget) && widget->parentWidget() && (widget->parentWidget()->inherits("DolphinMainWindow") || (inArk() && widget->parentWidget()->inherits("KXmlGuiWindow")));
+        return qobject_cast<const QToolBar *>(widget) && widget->parentWidget() && (widget->parentWidget()->inherits("DolphinMainWindow") || widget->parentWidget()->inherits("Konsole::MainWindow") || (inArk() && widget->parentWidget()->inherits("KXmlGuiWindow")));
     }
 
     /// Qt's button at the end of a toolbar that is too narrow. In a main window Qt would unfold a second row below, which
@@ -864,7 +921,7 @@ private:
             if (hovered && !selected) painter->fillPath(roundedRect(tile, menuRadius), (*theme())("surface_container_high"));
             const QRectF place(tile.center().x() - pageIcon / 2.0, top, pageIcon, pageIcon);
             const QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
-            if (const QString symbol = pageSymbols.value((inDolphin() ? "dolphin:" : "") + icon.name()); !symbol.isEmpty()) drawSymbol(*painter, place, symbol, pageIcon, content, on);
+            if (const QString symbol = pageSymbols.value((inDolphin() ? "dolphin:" : inKonsole() ? "konsole:" : "") + icon.name()); !symbol.isEmpty()) drawSymbol(*painter, place, symbol, pageIcon, content, on);
             else drawIcon(*painter, place, icon, content);
             painter->setFont(font);
             painter->setPen(content);
@@ -1203,83 +1260,19 @@ private:
     }
 
     /// How full the drive is: the text as the other values, with a thin bar below it.
+    /// How full a disk is. In Properties it has a text above it, in Dolphin's status bar the text is beside it.
     static void paintSpace(QWidget *space) {
         QPainter painter(space);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen((*theme())("on_surface"));
         const QRectF text(0, 7, space->width(), space->fontMetrics().height());
-        painter.drawText(text, (space->isRightToLeft() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignAbsolute | Qt::AlignVCenter, space->property("text").toString());
-        const QRectF track(0, text.bottom() + 8, space->width(), 4);
+        const bool alone = space->parentWidget()->inherits("StatusBarSpaceInfo");
+        if (!alone) painter.drawText(text, (space->isRightToLeft() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignAbsolute | Qt::AlignVCenter, space->property("text").toString());
+        const QRectF track(0, alone ? (space->height() - 4) / 2 : text.bottom() + 8, space->width(), 4);
         painter.fillPath(roundedRect(track, 2), (*theme())("secondary_container"));
-        const qreal used = track.width() * qBound(0, space->property("value").toInt(), 100) / 100;
-        if (used >= 4) painter.fillPath(roundedRect(mirrored(space, QRectF(0, track.top(), used, 4)), 2), (*theme())("primary"));
-    }
-
-    static bool isLanguageWindow(const QWidget *widget) { return widget->inherits("KDEPrivate::KSwitchLanguageDialog"); }
-
-    /// Ark's window for its language: every language is a Material 3 select, a field with its name on the outline. KDE has a
-    /// name beside a button, and makes them again for every fallback language.
-    static void arrangeLanguages(QWidget *window) {
-        if (!window->layout()) return;
-        window->layout()->setContentsMargins(24, 24, 24, 24);
-        window->layout()->setSpacing(16);
-        for (auto *actions : window->findChildren<QDialogButtonBox *>())
-            if (QPushButton *ok = actions->button(QDialogButtonBox::Ok)) ok->setProperty("katerialMain", true);
-        for (auto *grid : window->findChildren<QGridLayout *>()) {
-            grid->setSpacing(dolphinSpace);
-            if (auto *row = qobject_cast<QBoxLayout *>(grid->parent())) row->setStretch(row->indexOf(static_cast<QLayoutItem *>(grid)), 1); // instead of the empty space beside it
-            for (int i = 0; i < grid->count(); ++i) {
-                QWidget *language = grid->itemAt(i)->widget();
-                auto *button = language && language->inherits("KLanguageButton") ? language->findChild<QPushButton *>() : nullptr;
-                if (!button || button->property("katerialSelect").toBool()) continue;
-                int row, column, rows, columns;
-                grid->getItemPosition(i, &row, &column, &rows, &columns);
-                const auto beside = [grid, row](int column) { const QLayoutItem *item = column < 0 ? nullptr : grid->itemAtPosition(row, column); return item ? item->widget() : nullptr; };
-                auto *name = qobject_cast<QLabel *>(beside(column - 1));
-                if (!name) continue;
-                button->setProperty("katerialSelect", true);
-                button->setAccessibleName(withoutShortcut(withoutColon(name->text())));
-                button->setMinimumHeight(selectHeight);
-                name->hide();
-                for (int other = 0; other < grid->columnCount(); ++other) grid->setColumnStretch(other, other == column); // as wide as the window
-                grid->setAlignment(language, {});
-                for (QWidget *wide : { language, static_cast<QWidget *>(button) }) wide->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-                if (auto *remove = qobject_cast<QPushButton *>(beside(column + columns))) { // beside the box, which starts below the name
-                    remove->setFlat(true);
-                    remove->setFixedHeight(selectHeight - fieldTop);
-                    grid->setAlignment(remove, Qt::AlignBottom);
-                }
-            }
-        }
-        for (auto *add : window->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly)) // less important than Cancel and OK: a text button
-            if (add->icon().isNull() && !add->isFlat()) add->setFlat(true), add->setIcon(QIcon::fromTheme("list-add"));
-    }
-
-    /// A select, drawn as paintField. A button always has a value, so its name always rests on the outline.
-    static void paintSelect(QPushButton *button) {
-        Animator *animator = Animator::of(button);
-        const bool active = button->hasFocus() || button->isDown();
-        const qreal focus = animator->to("focus", active ? 1 : 0, effects), radius = animator->to("radius", active ? fieldFocusRadius : fieldRadius, spatial);
-        const qreal width = 1 + focus;
-        const QString name = button->accessibleName();
-        const QRectF box = QRectF(button->rect()).adjusted(0, fieldTop, 0, 0);
-        QFont font = button->font();
-        QPainter painter(button);
-        painter.setRenderHint(QPainter::Antialiasing);
-        font.setPixelSize(fieldLabelSize);
-        painter.save();
-        painter.setClipRegion(QRegion(button->rect()) - mirrored(button, QRectF(fieldTextStart - fieldLabelGap, 0, qRound(QFontMetricsF(font).horizontalAdvance(name)) + 2 * fieldLabelGap, 2 * fieldTop)).toRect());
-        painter.strokePath(roundedRect(box.adjusted(width / 2, width / 2, -width / 2, -width / 2), radius),
-                           QPen(mix((*theme())(button->underMouse() ? "on_surface" : "outline"), (*theme())("primary"), focus), width));
-        painter.restore();
-        painter.setFont(font);
-        painter.setPen(mix((*theme())("on_surface_variant"), (*theme())("primary"), focus));
-        painter.drawText(mirrored(button, QRectF(fieldTextStart, fieldTop - 12, box.width(), 24)), Qt::AlignLeft | Qt::AlignVCenter, name);
-        painter.setFont(button->font());
-        painter.setPen((*theme())("on_surface"));
-        const QRectF value = mirrored(button, box.adjusted(fieldTextStart, 0, -44, 0));
-        painter.drawText(value, Qt::AlignLeft | Qt::AlignVCenter, button->fontMetrics().elidedText(withoutShortcut(button->text()), Qt::ElideRight, int(value.width())));
-        drawSymbol(painter, mirrored(button, QRectF(box.right() - 36, box.top(), 24, box.height())), "keyboard_arrow_down", 24, (*theme())("on_surface_variant"));
+        const int percent = qBound(0, space->property("value").toInt(), 100);
+        const qreal used = track.width() * percent / 100;
+        if (used >= 4) painter.fillPath(roundedRect(mirrored(space, QRectF(0, track.top(), used, 4)), 2), (*theme())(alone && percent >= 95 ? "error" : "primary")); // nearly full: red, as in the Places panel
     }
 
     static void arrangePages(QListView *pages) {
@@ -1359,55 +1352,6 @@ private:
         }
     }
 
-    /// KDE's question and warning boxes as Material dialogs: a small icon and a headline above
-    /// the text, and buttons without icons, of which only the last one is filled.
-    static void arrangeMessage(QWidget *dialog) {
-        auto *actions = dialog->findChild<QDialogButtonBox *>();
-        QWidget *content = dialog->layout() ? dialog->layout()->itemAt(0)->widget() : nullptr;
-        auto *column = content ? qobject_cast<QVBoxLayout *>(content->layout()) : nullptr;
-        if (!actions || !column || dialog->property("katerialMessage").toBool()) return;
-        dialog->setProperty("katerialMessage", true);
-        dialog->layout()->setContentsMargins(24, 24, 24, 24);
-        dialog->layout()->setSpacing(24);
-        column->setSpacing(16);
-
-        const QList<QLabel *> labels = content->findChildren<QLabel *>();
-        if (!dialog->windowTitle().isEmpty()) {
-            auto *headline = new QLabel(dialog->windowTitle(), content);
-            headline->setObjectName("katerialHeadline");
-            headline->setWordWrap(true);
-            headline->setAlignment(Qt::AlignCenter);
-            column->insertWidget(0, headline);
-        }
-        for (QLabel *label : labels) {
-            if (label->pixmap().isNull()) {
-                label->setMinimumWidth(312); // a dialog of 360
-                continue;
-            }
-            const qreal scale = dialog->devicePixelRatioF();
-            QPixmap icon = label->pixmap().scaled(QSize(24, 24) * scale, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-            icon.setDevicePixelRatio(scale);
-            QPainter tint(&icon);
-            tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-            tint.fillRect(QRect(0, 0, 24, 24), (*theme())("secondary"));
-            tint.end();
-            label->setPixmap(icon);
-            label->setMinimumSize(0, 0);
-            column->insertWidget(0, label, 0, Qt::AlignHCenter);
-        }
-
-        actions->layout()->setSpacing(8);
-        QPushButton *last = nullptr;
-        for (int i = 0; i < actions->layout()->count(); ++i) {
-            auto *button = qobject_cast<QPushButton *>(actions->layout()->itemAt(i)->widget());
-            if (!button) continue;
-            button->setIcon({});
-            button->setFlat(true);
-            last = button;
-        }
-        if (last) last->setFlat(false), last->setProperty("katerialMain", true);
-    }
-
     /// Makes the connection name a centred Material text field, which draws its own label.
     void arrangeName(QWidget *editor) {
         auto *grid = qobject_cast<QGridLayout *>(editor->layout());
@@ -1457,10 +1401,6 @@ private:
         painter.setPen(mix((*theme())("on_surface_variant"), (*theme())("primary"), focus));
         const qreal middle = box.center().y() + (fieldTop - box.center().y()) * raised;
         painter.drawText(mirrored(field, QRectF(fieldTextStart, middle - 12, box.width(), 24)), Qt::AlignLeft | Qt::AlignVCenter, label);
-    }
-
-    static QString withoutColon(const QString &text) {
-        return text.endsWith(':') ? text.chopped(1) : text;
     }
 
     /// Lets the Status tab scroll in short windows, as KDE's Wi-Fi tab does.
@@ -1595,14 +1535,52 @@ private:
         });
     }
 
+    /// The tabs inside the pages of a settings window, in the apps whose sidebar has our tiles.
+    static bool isSettingsTabs(const QWidget *widget) {
+        return hasCardMenus() && qobject_cast<const QTabWidget *>(widget) && widget->window()->inherits("KPageDialog") && !isProperties(widget->window());
+    }
+
+    /// How wide a row of tabs is with all its names.
+    static int tabsWidth(const QTabBar *bar) {
+        int width = 2 * groupPadding;
+        for (int index = 0; index < bar->count(); ++index)
+            width += bar->fontMetrics().horizontalAdvance(withoutShortcut(bar->tabText(index))) + tabExtra + (bar->tabIcon(index).isNull() ? 0 : bar->iconSize().width() + 4); // Qt keeps room for KDE's own icon
+        return width;
+    }
+
+    /// A settings window opens wide enough for the names of all tabs, also those on other pages, unless the screen is too small.
+    static void widenForTabs(QWidget *window) {
+        int needed = 0;
+        for (auto *tabs : window->findChildren<QTabWidget *>()) {
+            tabs->tabBar()->ensurePolished();
+            needed = qMax(needed, tabsWidth(tabs->tabBar()));
+        }
+        const auto *pages = window->findChild<QListView *>();
+        if (needed == 0 || !pages) return;
+        const QMargins margins = window->layout() ? window->layout()->contentsMargins() : QMargins();
+        const int width = qMin(needed + pages->width() + margins.left() + margins.right() + 2 * groupSpace, window->screen()->availableGeometry().width());
+        if (window->minimumWidth() >= width) return;
+        window->setMinimumWidth(width);
+        if (window->width() < width) window->resize(width, window->height());
+    }
+
+    /// The name of the open tab above its page, because the tabs may only show icons. The space for it is in theme.qss.in.
+    static void paintTabTitle(QTabWidget *tabs) {
+        const QTabBar *bar = tabs->tabBar();
+        QPainter painter(tabs);
+        QFont font = tabs->font();
+        font.setPixelSize(qRound(font.pixelSize() * 18 / 14.0));
+        font.setWeight(QFont::Medium);
+        painter.setFont(font);
+        painter.setPen((*theme())("on_surface"));
+        painter.drawText(mirrored(tabs, QRectF(9, bar->geometry().bottom() + 1, tabs->width() - 18, tabTitleHeight)), Qt::AlignLeft | Qt::AlignVCenter, withoutShortcut(bar->tabText(bar->currentIndex())));
+    }
+
     /// Shows icons only when the labels do not fit; the labels become tooltips.
     static void fitTabs(QTabWidget *tabs) {
-        if (tabs->inherits("DolphinTabWidget") || isProperties(tabs->window())) return; // its tabs shrink and scroll, and would all have the same icon
+        if (tabs->inherits("DolphinTabWidget") || isTerminalTabs(tabs) || isProperties(tabs->window())) return; // its tabs shrink and scroll, and would all have the same icon
         QTabBar *bar = tabs->tabBar();
-        int needed = 2 * groupPadding;
-        for (int index = 0; index < bar->count(); ++index)
-            needed += bar->fontMetrics().horizontalAdvance(withoutShortcut(bar->tabText(index))) + tabExtra;
-        const bool compact = needed > tabs->width();
+        const bool compact = tabsWidth(bar) > tabs->width();
         if (bar->property("compact").toBool() == compact) return;
         bar->setProperty("compact", compact);
         for (int index = 0; index < bar->count(); ++index)
@@ -1670,6 +1648,8 @@ private:
         if (widget->property("katerialForm").toBool()) return paintForm(widget), true;
         if (widget->inherits("KCapacityBar")) return paintSpace(widget), true;
         if (widget->inherits("CustomTitle")) return true; // only draws a line under the title
+        if (isTerminalTabs(widget)) return false;
+        if (isSettingsTabs(widget)) return paintTabTitle(static_cast<QTabWidget *>(widget)), true;
         if (auto *bar = qobject_cast<QTabBar *>(widget)) return isProperties(bar->window()) ? paintPrimaryTabs(bar) : paintTabs(bar), true;
         if (auto *slider = qobject_cast<QSlider *>(widget)) return paintSlider(slider), true;
         if (isSelectionButton(widget)) return paintToolbarButton(static_cast<QToolButton *>(widget)), true;
@@ -1887,7 +1867,8 @@ private:
             }
             const bool compact = bar->property("compact").toBool();
             const QRectF iconRect = compact ? rect : QRectF(mirror ? rect.right() - 31 : rect.left() + 12, rect.top(), 19, rect.height());
-            drawSymbol(painter, iconRect, tabIcons.value(withoutShortcut(bar->tabText(index)), defaultTabIcon), 19, content, on);
+            const QString name = withoutShortcut(bar->tabText(index));
+            drawSymbol(painter, iconRect, tabIcons.value(inKonsole() ? "konsole:" + name : name, tabIcons.value(name, defaultTabIcon)), 19, content, on);
             if (compact) continue;
             painter.setFont(bar->font());
             painter.setPen(content);
@@ -1933,7 +1914,7 @@ private:
         }
     }
 
-    /// The one of our icon themes that is chosen on the Katerial Reskin page; see icons/draw_icons.cpp.
+    /// The one of our icon themes that is chosen on the Material Reskin page; see icons/draw_icons.cpp.
     static QString iconTheme() {
         const KConfig file("katerialreskinrc", KConfig::SimpleConfig);
         const KConfigGroup settings = file.group("Icons");
@@ -2001,9 +1982,14 @@ private:
         painter->restore();
     }
 
-    static void paintTabClose(const QStyleOption *option, QPainter *painter) {
+    static void paintTabClose(const QStyleOption *option, QPainter *painter, const QWidget *tabs) {
         QRectF circle(0, 0, 24, 24);
-        circle.moveCenter(QRectF(option->rect).center() - QPointF(0, dolphinSpace / 2.0)); // the space below the tabs is part of them
+        const auto *bar = qobject_cast<const QTabBar *>(tabs); // Qt's stylesheet code names the bar instead of the button
+        QPointF space(0, -dolphinSpace / 2.0); // between the tabs and the contents, which is part of the tabs
+        if (bar && bar->shape() == QTabBar::RoundedSouth) space = { 0, dolphinSpace / 2.0 };
+        else if (bar && bar->shape() == QTabBar::RoundedWest) space = { -dolphinSpace / 2.0, 0 };
+        else if (bar && bar->shape() == QTabBar::RoundedEast) space = { dolphinSpace / 2.0, 0 };
+        circle.moveCenter(QRectF(option->rect).center() + space);
         QColor layer = (*theme())("on_surface");
         layer.setAlphaF(option->state.testFlag(State_Sunken) ? 0.12 : option->state.testFlag(State_MouseOver) ? 0.08 : 0);
         painter->save();
@@ -2087,10 +2073,13 @@ private:
 
     // Pills that square off while pressed. The default button is filled, flat ones are Material text buttons.
     static void paintPushButton(QPushButton *button) {
-        if (button->property("katerialSelect").toBool()) return paintSelect(button);
+        if (button->property("katerialSelect").toBool()) {
+            QPainter painter(button);
+            return paintSelect(painter, button);
+        }
         Animator *animator = Animator::of(button);
         const QRectF rect(button->rect());
-        const bool chooses = inArk() && isLanguageWindow(button->window()); // there OK is the main one, not the one with the focus
+        const bool chooses = isLanguageWindow(button->window()); // there OK is the main one, not the one with the focus
         const bool filled = button->isChecked() || (button->isDefault() && !button->isFlat() && !chooses) || button->property("katerialMain").toBool();
         const qreal on = animator->to("on", button->isEnabled() && filled ? 1 : 0, effects);
         const qreal radius = animator->to("radius", button->isDown() ? 10 : rect.height() / 2, spatial);
@@ -2103,8 +2092,19 @@ private:
         if (!button->isFlat() || on > 0) painter.fillPath(shape, mix((*theme())("surface_container_highest"), (*theme())("primary"), on));
         animator->paintState(painter, shape, content, button->isEnabled() && button->underMouse());
         const bool usesEnter = button->isFlat() && button->isDefault() && !chooses && !isProperties(button->window()); // pressed by the Enter key, though not filled
-        if ((button->hasFocus() && animator->keyboardFocus) || usesEnter) drawFocus(painter, roundedRect(rect.adjusted(1, 1, -1, -1), radius));
+        const bool inMessage = button->window()->property("katerialMessage").toBool(); // a light tint is enough there, as in the basic look
+        if (usesEnter && inMessage) {
+            QColor tint = content;
+            tint.setAlphaF(0.12);
+            painter.fillPath(shape, tint);
+        }
+        if ((button->hasFocus() && animator->keyboardFocus) || (usesEnter && !inMessage)) drawFocus(painter, roundedRect(rect.adjusted(1, 1, -1, -1), radius));
 
+        if (inKonsole() && button->inherits("KColorButton")) { // the colour itself
+            const QPainterPath swatch = roundedRect(rect.adjusted(8, 8, -8, -8), qMin(radius, rect.height() / 2 - 8));
+            painter.fillPath(swatch, button->property("color").value<QColor>());
+            return painter.strokePath(swatch, QPen((*theme())("outline_variant"), 1));
+        }
         const QString text = button->text();
         const bool hasIcon = !button->icon().isNull();
         const int textWidth = button->fontMetrics().size(Qt::TextShowMnemonic, text).width();
@@ -2264,7 +2264,7 @@ private:
         painter.setPen(content);
         QString text = button->text();
         const qreal start = hasIcon ? 40 : 16, room = rect.width() - start - (hasArrow ? arrow.width() : 8);
-        if (inArk() && button->fontMetrics().size(Qt::TextHideMnemonic, text).width() > room) // Qt squeezes buttons before it hides the last one
+        if ((inArk() || inKonsole()) && button->fontMetrics().size(Qt::TextHideMnemonic, text).width() > room) // Qt squeezes buttons before it hides the last one
             text = button->fontMetrics().elidedText(text, Qt::ElideRight, int(room), Qt::TextHideMnemonic);
         painter.drawText(mirrored(button, rect.adjusted(start, 0, 0, 0)), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextHideMnemonic, text);
     }
@@ -2291,6 +2291,20 @@ private:
         painter.setRenderHint(QPainter::Antialiasing);
         painter.fillPath(shape, (*theme())(last ? "primary" : "secondary_container"));
         animator->paintState(painter, shape, text, crumb->underMouse());
+    }
+
+    /// The arrows between the folders of the path, which open a menu. KDE turns one down while its menu is open.
+    static bool isPathArrow(PrimitiveElement element, const QWidget *widget) {
+        return (element == PE_IndicatorArrowRight || element == PE_IndicatorArrowLeft || element == PE_IndicatorArrowDown) && widget && widget->inherits("KDEPrivate::KUrlNavigatorButtonBase");
+    }
+
+    static void paintPathArrow(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) {
+        const bool isFolder = widget->inherits("KDEPrivate::KUrlNavigatorButton"); // else it opens the folders that do not fit
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        drawSymbol(*painter, option->rect, element == PE_IndicatorArrowDown ? "keyboard_arrow_down" : element == PE_IndicatorArrowLeft ? "chevron_left" : "chevron_right", 18,
+                   isFolder ? widget->palette().color(QPalette::Text) : (*theme())("on_surface_variant"));
+        painter->restore();
     }
 
     // Material switch instead of a tick box.
@@ -2335,6 +2349,11 @@ private:
         if (combo->hasFocus() && animator->keyboardFocus) drawFocus(painter, roundedRect(rect.adjusted(1, 1, -1, -1), 12));
         painter.setFont(combo->font());
         painter.setPen((*theme())("on_surface"));
+        if (inKonsole() && combo->inherits("KColorCombo") && combo->currentText().isEmpty()) { // the colour of a tab
+            const QPainterPath swatch = roundedRect(mirrored(combo, rect.adjusted(10, 9, -40, -9)), 6);
+            painter.fillPath(swatch, combo->property("color").value<QColor>());
+            painter.strokePath(swatch, QPen((*theme())("outline_variant"), 1));
+        }
         if (!combo->isEditable()) painter.drawText(mirrored(combo, rect.adjusted(14, 0, -38, 0)), Qt::AlignVCenter | Qt::AlignLeft,
                          combo->fontMetrics().elidedText(combo->currentText(), Qt::ElideRight, int(rect.width()) - 52));
         painter.translate(combo->isRightToLeft() ? 22 : rect.right() - 22, rect.center().y());

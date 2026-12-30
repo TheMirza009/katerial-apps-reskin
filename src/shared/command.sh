@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Stands in for an app's command, so buttons and shortcuts of the desktop open what is chosen on the
-# Katerial Reskin page. menu.sh links to it in ~/.local/bin, under the command's name.
+# Material Reskin page. menu.sh links to it in ~/.local/bin, under the command's name.
 shared="$(dirname "$(readlink -f "$0")")"
 source "$shared/common.sh"
 name="$(basename "$0")"

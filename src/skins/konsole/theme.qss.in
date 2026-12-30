@@ -1,0 +1,48 @@
+/* TOOLBAR: its buttons are painted by paintToolbarButton in style/katerial.cpp */
+QMainWindow { background: @surface@; }
+QMainWindow > QToolBar { background: transparent; border: none; padding: 0 8px; spacing: 2px; }
+QMainWindow > QToolBar::separator { background: transparent; width: 12px; }
+QMainWindow > QToolBar > QToolButton { background: transparent; min-height: 24px; max-height: 24px; padding: 8px; }
+QMainWindow > QToolBar > QToolButton[katerialParts~="text"] { padding: 8px 15px 8px 14px; }
+QMainWindow > QToolBar > QToolButton[katerialParts~="beside"] { padding: 8px 14px 8px 13px; }
+QMainWindow > QToolBar > QToolButton[katerialParts~="arrow"] { padding-right: 28px; }
+QMainWindow > QToolBar > QToolButton::menu-button { width: 20px; border: none; background: transparent; }
+QMainWindow > QToolBar #qt_toolbar_ext_button { min-width: 40px; max-width: 40px; min-height: 56px; max-height: 56px; padding: 0; }
+QMainWindow > QMenuBar { background: transparent; border: none; }
+
+/* TABS: Konsole paints the colours of tabs over these */
+Konsole--TabbedViewContainer::pane { padding: 0; }
+Konsole--TabbedViewContainer::tab-bar { alignment: left; }
+Konsole--DetachableTabBar::tab, Konsole--DetachableTabBar::tab:first, Konsole--DetachableTabBar::tab:last { padding: 7px 12px; margin: 0 1px 8px 1px; background: @surface_container@; color: @on_surface_variant@; border-radius: 17px; }
+Konsole--DetachableTabBar::tab:bottom, Konsole--DetachableTabBar::tab:bottom:first, Konsole--DetachableTabBar::tab:bottom:last { margin: 8px 1px 0 1px; }
+Konsole--DetachableTabBar::tab:left, Konsole--DetachableTabBar::tab:left:first, Konsole--DetachableTabBar::tab:left:last { padding: 12px 7px; margin: 1px 8px 1px 0; }
+Konsole--DetachableTabBar::tab:right, Konsole--DetachableTabBar::tab:right:first, Konsole--DetachableTabBar::tab:right:last { padding: 12px 7px; margin: 1px 0 1px 8px; }
+Konsole--DetachableTabBar::tab:hover { background: @surface_container_high@; }
+Konsole--DetachableTabBar::tab:selected { background: @secondary_container@; color: @on_secondary_container@; }
+Konsole--TabbedViewContainer > QWidget > QToolButton { background: transparent; border-radius: 16px; padding: 0; min-width: 32px; max-width: 32px; min-height: 32px; max-height: 32px; margin-bottom: 8px; }
+Konsole--TabbedViewContainer > QWidget > QToolButton:hover { background: @surface_container_high@; }
+
+/* SPLIT VIEW: the bar above every terminal */
+Konsole--TerminalHeaderBar QToolButton { background: transparent; border-radius: 14px; padding: 0; min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; }
+Konsole--TerminalHeaderBar QToolButton:hover, Konsole--TerminalHeaderBar QToolButton:checked { background: @surface_container_highest@; }
+
+/* SEARCH */
+Konsole--IncrementalSearchBar { background: @surface_container_high@; border-bottom-left-radius: 16px; }
+Konsole--IncrementalSearchBar QLineEdit { min-width: 120px; }
+Konsole--IncrementalSearchBar QToolButton { background: transparent; border-radius: 18px; padding: 0; min-width: 32px; max-width: 32px; min-height: 36px; max-height: 36px; }
+Konsole--IncrementalSearchBar QToolButton:hover, Konsole--IncrementalSearchBar QToolButton:checked { background: @secondary_container@; }
+
+/* SETTINGS: the tiles in the sidebar are painted by PageTiles in style/katerial.cpp */
+KPageWidget QFrame[frameShape="4"], KPageWidget QFrame[frameShape="5"] { border: none; background: transparent; color: transparent; }
+KPageWidget QRadioButton, KPageWidget QCheckBox { min-height: 28px; }
+KPageWidget QListView::item { border-radius: 8px; }
+KPageWidget QTreeView::item { border-radius: 0; }
+KPageWidget QTreeView::item:first { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+KPageWidget QTreeView::item:last { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+KPageWidget QTabWidget::pane { padding-top: 44px; }
+QWidget[objectName="KPageView::Search"] QLineEdit { padding: 7px 0; font-size: 12px; }
+
+/* MENUS: painted by paintMenu in style/katerial.cpp. The padding is its columns; the height of a line is the space between two groups. */
+QMenu::item { padding: 10px 36px 10px 44px; }
+QMenu::icon { width: 0; }
+QMenu::separator { background: transparent; height: 14px; margin: 0; }

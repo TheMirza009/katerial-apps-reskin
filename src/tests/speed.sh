@@ -14,7 +14,7 @@ middle() { sort -n | awk '{ value[NR] = $1 } END { print value[int((NR + 1) / 2)
 
 printf '%-16s %14s %14s %12s %12s\n' App "normal, ms" "skin, ms" "normal, MB" "skin, MB"
 measure "$skins/users/run.sh" >/dev/null # builds the skin if needed
-for app in volume-control wifi-ethernet bluetooth users system-settings system-monitor dolphin ark; do
+for app in volume-control wifi-ethernet bluetooth users system-settings system-monitor dolphin ark konsole; do
     read -ra normal < <(sed -nE 's/.*"\$here" (.*) "\$@"/\1/p' "$skins/$app/run.sh")
     plain="" skinned=""
     for ((round = 0; round < ${1:-3}; ++round)); do

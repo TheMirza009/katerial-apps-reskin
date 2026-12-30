@@ -77,7 +77,7 @@ inline QHash<QString, QColor> tinted(QHash<QString, QColor> palette, const QColo
     return palette;
 }
 
-/// The colours in use, as chosen on the Katerial Reskin page. By default the shell's wallpaper colours come
+/// The colours in use, as chosen on the Material Reskin page. By default the shell's wallpaper colours come
 /// first. Without them it is dark.json or light.json in KATERIAL_PALETTES, whichever fits the system.
 /// Follows changes while the app is open.
 class Theme : public QObject {
@@ -245,7 +245,7 @@ private:
         };
         auto next = std::make_unique<QTemporaryFile>(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/katerial-XXXXXX.colors");
         if (!next->open()) return qWarning("katerial: cannot write the colour scheme");
-        const QString text = "[General]\nName=Katerial Reskin\n\n"
+        const QString text = "[General]\nName=Material Reskin\n\n"
             + set("Window", window, "surface_container_low", "on_surface", "on_surface_variant")
             + set("View", view.constData(), ownView ? view.constData() : "surface_container_low", "on_surface", "on_surface_variant")
             + set("Header", window, window, "on_surface", "on_surface_variant")

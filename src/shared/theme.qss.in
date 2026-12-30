@@ -8,9 +8,10 @@
 QDialog, QScrollArea, QTabWidget, QStackedWidget { background: @background@; border: none; }
 
 /* MESSAGES: see arrangeMessage in style/katerial.cpp */
-KMessageDialog { background: @surface_container_high@; }
-KMessageDialog QLabel { color: @on_surface_variant@; }
-KMessageDialog #katerialHeadline { color: @on_surface@; font-size: 24px; }
+QDialog[katerialDialog="true"] { background: @surface_container_high@; }
+QDialog[katerialDialog="true"] QLabel { color: @on_surface_variant@; }
+QDialog[katerialDialog="true"] #katerialHeadline { color: @on_surface@; font-size: 24px; }
+QDialog[katerialDialog="true"] QPushButton { font-weight: 500; }
 
 /* TABS: left padding leaves room for the icon */
 QTabWidget::pane { border: none; padding-top: 10px; }
@@ -114,10 +115,8 @@ KDirOperatorIconView::item { background: transparent; border: 2px solid transpar
 KDirOperatorIconView::item:hover { background: @surface_container_high@; border-color: @surface_container_high@; }
 KDirOperatorIconView::item:selected { background: @secondary_container@; border-color: @primary@; }
 
-/* SMALL DIALOGS: the question before overwriting is as KMessageDialog in shared/theme.qss.in */
-QDialog#warningYesNo, QDialog#NewFileDialog { background: @surface_container_high@; }
-QDialog#warningYesNo QLabel { color: @on_surface_variant@; }
-QDialog#warningYesNo #katerialHeadline { color: @on_surface@; font-size: 24px; }
+/* SMALL DIALOGS */
+QDialog#NewFileDialog { background: @surface_container_high@; }
 QDialog#NewFileDialog QLineEdit { background: transparent; border: 1px solid @outline@; border-radius: 16px; padding: 8px 13px; }
 QDialog#NewFileDialog QLineEdit:focus { border: 2px solid @primary@; padding: 7px 12px; }
 

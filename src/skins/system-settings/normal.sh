@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KDE's System Settings in its normal style, with only the Katerial Reskin page added
+# KDE's System Settings in its normal style, with only the Material Reskin page added
 shared="$(cd "$(dirname "$0")/../../shared" && pwd)"
 source "$shared/common.sh"
 settings="$(real_command systemsettings)"
@@ -17,7 +17,7 @@ QT_PLUGIN_PATH="$page${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" "$settings" "$@" || st
 if [[ -f "$KATERIAL_PAGE_OPENING" ]]; then
     rm "$KATERIAL_PAGE_OPENING"
     if crashed $status; then
-        say "The Katerial Reskin page crashed. Opened System Settings without it."
+        say "The Material Reskin page crashed. Opened System Settings without it."
         exec "$settings"
     fi
 fi

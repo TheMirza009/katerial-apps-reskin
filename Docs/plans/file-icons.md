@@ -11,7 +11,7 @@ Status: **implemented in the project, waiting for the user to check it. Not inst
 
 ## Settings
 
-A new section "File icons" on the Katerial Reskin page, saved in `katerialreskinrc`:
+A new section "File icons" on the Material Reskin page, saved in `katerialreskinrc`:
 
 | Setting | Key in `[Icons]` | Values | Default |
 |---|---|---|---|

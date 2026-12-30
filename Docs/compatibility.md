@@ -1,13 +1,13 @@
 # Compatibility
 
-What Katerial Reskin was tried on, what protects your apps when something changes, and how to help test.
+What Material Reskin was tried on, what protects your apps when something changes, and how to help test.
 
 - **Works**: it ran and someone looked at the pictures.
 - **Works with limits**: it runs, with the flaw that is named.
 - **Normal app**: the skin cannot work there, so the normal app opens and a message says why.
 - **Not tested**: nobody has tried it, whatever we expect.
 
-Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with the six apps that were finished then. Dolphin was tested on 2026-12-29 with colours, fonts, icons, scales, X11, German, Arabic, Urdu, GNOME, no KDE theme, the first build and a crash: all work, and after the crash the normal app opened. Its Properties and settings windows were tested the same day in light, dark and Arabic, and Properties also with a large font and at 150 % and 200 %. Ark was tested on 2026-12-29 in the set-ups below, except the missing app, with a zip archive open: all work, and the normal Ark opens where the table says so. Without the `plasma-integration` package its folder icons are hard to see in dark colours.
+Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with the six apps that were finished then. Dolphin was tested on 2026-12-29 with colours, fonts, icons, scales, X11, German, Arabic, Urdu, GNOME, no KDE theme, the first build and a crash: all work, and after the crash the normal app opened. Its Properties and settings windows were tested the same day in light, dark and Arabic, and Properties also with a large font and at 150 % and 200 %. Ark was tested on 2026-12-29 in the set-ups below, except the missing app, with a zip archive open: all work, and the normal Ark opens where the table says so. Without the `plasma-integration` package its folder icons are hard to see in dark colours. Konsole was tested on 2026-12-30 in the set-ups below, except the missing app and our page alone, with one tab open: all work, and the normal Konsole opens where the table says so. Its tabs, split views, settings and profile editor were tested the same day in fewer set-ups, see [its plan](plans/konsole.md).
 
 ## Distros
 
@@ -53,8 +53,8 @@ All of these were tried on the Arch computer, in an invisible window with a thro
 | | System Settings in KDE's normal style with our page added, light and dark (`page-only`) | Works |
 | | Turning the skins off and on from the page in both styles, updating and uninstalling (`install_test.sh`) | Works |
 | | Our page is missing, cannot be built or crashes (`install_test.sh`) | System Settings opens without it |
-| Basic look | KDE's nine apps without a skin, dark and light (`basic`, `basic-light`) | Works. Spectacle only showed its message that it needs KWin, so its own windows were not seen. Menus and dropdowns were only seen in a test window |
-| | Switching it on and off from the page in both styles, and programs opened from Konsole (`install_test.sh`) | Works, those programs keep their normal look |
+| Basic look | KDE's eight apps without a skin, dark and light (`basic`, `basic-light`) | Works. Spectacle only showed its message that it needs KWin, so its own windows were not seen. Menus and dropdowns were only seen in a test window |
+| | Switching it on and off from the page in both styles, and programs opened from an app with the basic look, or from Konsole with its skin (`install_test.sh`) | Works, those programs keep their normal look |
 | | It crashes at the start (`basic-crash`) | Normal app |
 | Folders | Spaces, quotes and non-English letters (`odd-path`) | Works |
 | | Read-only project folder (`read-only-project`) | Works |
@@ -83,6 +83,7 @@ Start time until the window appears, and memory with the window open. Middle of 
 | System Monitor | 672 ms | 652 ms | 257 MB | 266 MB |
 | Dolphin (2026-12-29) | 288 ms | 291 ms | 66 MB | 69 MB |
 | Dolphin, basic look | 216 ms | 232 ms | 51 MB | 52 MB |
+| Konsole (2026-12-30, nine rounds) | 210 ms | 304 ms | 54 MB | 56 MB |
 | Konsole, basic look | 187 ms | 210 ms | 52 MB | 52 MB |
 
 Building the skin takes about 12 seconds here. It happens at the first start and after an update of Qt, KDE Frameworks, Plasma or the skin.
@@ -93,7 +94,7 @@ An update of Qt or KDE can still break the skin. These things keep the app usabl
 
 - **The skin cannot be built or loaded.** After each build, a small program loads the style and each restyled part once. If one fails, the normal app opens.
 - **The app crashes while starting.** The normal app opens. The next start tries the skin again.
-- **The Katerial Reskin page crashes** in System Settings without the skin. System Settings opens again without the page.
+- **The Material Reskin page crashes** in System Settings without the skin. System Settings opens again without the page.
 - **A failed build** is not repeated at every start. It is tried again after an update, after something was installed, or the next day.
 
 These things are not protected:
@@ -118,8 +119,8 @@ These are not promised to stay the same, so look here first after an update that
 | System Monitor's faces, legends and table cells: `rowHovered`, `maximumValueWidth` | `ScrollView.qml`, `kirigami/AbstractCard.qml` | Tables and charts keep a plainer look |
 | `KIconTheme::forceThemeForTests`, which sets the icon theme for one app | `style/katerial.cpp` | The skin does not build: normal app |
 | `KDE_COLOR_SCHEME_PATH`, which gives one app its own colours | `style/theme.h` | Some colours in Qt Quick pages stay KDE's |
-| Where System Settings looks for pages, and its category "themes" | `settings/` | The Katerial Reskin page is missing |
-| System Settings loads extra pages from `QT_PLUGIN_PATH` | `normal.sh`, `launch.sh` | The Katerial Reskin page is missing |
+| Where System Settings looks for pages, and its category "themes" | `settings/` | The Material Reskin page is missing |
+| System Settings loads extra pages from `QT_PLUGIN_PATH` | `normal.sh`, `launch.sh` | The Material Reskin page is missing |
 | KDE's Breeze style paints the parts that the basic look leaves alone, and Qt Quick controls are painted with the Widgets style | `style/basic.h` | Some controls get Breeze's own look |
 | `KDE_KIRIGAMI_FORMS_STYLE=cards` | `launch.sh` | New KDE forms get KDE's own look |
 

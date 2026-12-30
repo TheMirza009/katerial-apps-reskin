@@ -1,4 +1,4 @@
-# The Katerial Reskin page. It has its own plugin folder, so System Settings can have it without the skin.
+# The Material Reskin page. It has its own plugin folder, so System Settings can have it without the skin.
 # Without KDE's kcmutils_add_qml_kcm() and kconfig_add_kcfg_files(): they break on paths with quotes or "&".
 set(CMAKE_INCLUDE_CURRENT_DIR ON) # for the generated settings.h
 add_custom_command(OUTPUT settings.h settings.cpp

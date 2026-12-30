@@ -2,9 +2,9 @@
 
 A Material 3 Expressive look for the KDE and Qt apps you already have, in the colours of your wallpaper.
 
-This is an unofficial project, not made or endorsed by KDE. In System Settings it is called **Katerial Reskin**.
+This is an unofficial project, not made or endorsed by KDE. In System Settings, its page is called **Material Reskin**.
 
-**Version 0.9.0** · **9 of 16 apps done**
+**Version 0.10.0** · **10 of 16 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -60,7 +60,7 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 11 | Info Center | Planned | | `kinfocenter` |
 | 12 | Spectacle | Planned | | `spectacle` |
 | 13 | Haruna | Planned | | `haruna` |
-| 14 | Konsole | Planned | | `konsole` |
+| 14 | Konsole | Done | `src/skins/konsole/run.sh` | `konsole` |
 | 15 | Firewall | Later, needs a GTK theme | | `firewall-config` |
 | 16 | File Dialog | Done | `src/skins/file-dialog/run.sh` | `kdialog`, and KDE's desktop portal |
 
@@ -68,9 +68,11 @@ The **File Dialog** is KDE's open and save window, the one browsers and other ap
 
 **Dolphin** shares its settings with your normal Dolphin, such as the view and the panels you choose. Files you open from it open in apps with their usual look. The same is true for **Ark**.
 
-If you installed the skins earlier, switch on what is new, such as Ark (0.9.0), Dolphin and the File Dialog (both 0.8.2), under [Settings](#settings). Applying it closes the file dialogs that browsers have open.
+**Konsole** gets a new look around the terminal: its toolbar, tabs, menus and settings. The terminal itself keeps the font, colours and cursor of your Konsole profile, and programs you start in it keep their usual look.
 
-**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout: Discover, Info Center, Spectacle, Konsole, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings). It is a small change: if your KDE apps already use the colours of your wallpaper, you mostly see rounder fields, tabs and selections.
+If you installed the skins earlier, switch on what is new, such as Konsole (0.10.0), Ark (0.9.0), Dolphin and the File Dialog (both 0.8.2), under [Settings](#settings). Applying it closes the file dialogs that browsers have open.
+
+**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout, except in KDE's message boxes and language window: Discover, Info Center, Spectacle, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings). It is a small change: if your KDE apps already use the colours of your wallpaper, you mostly see rounder fields, tabs and selections.
 
 GTK, GNOME and Electron apps cannot be skinned this way.
 
@@ -107,9 +109,9 @@ If the build says that something is missing, install these packages and run it a
 
 ## Settings
 
-After installing, System Settings has a Katerial Reskin page under Colours & Themes, with and without the skin.
+After installing, System Settings has a Material Reskin page under Colours & Themes, with and without the skin.
 
-![The Katerial Reskin page](screenshots/system-settings/katerial-reskin.png)
+![The Material Reskin page](screenshots/system-settings/katerial-reskin.png)
 
 - **Colours:** light, dark or the same as your system, and made from your wallpaper or from a main colour you pick. Open apps change right away.
 - **File icons:** Material icons for files and folders in the skinned apps, or the ones of your own icon theme. Their colours come from the theme, are KDE's own for each file type, or are one colour. Apps change the next time you open them.
@@ -134,7 +136,7 @@ All known problems are in the [bug tracker](BUG%20TRACKER.md).
 
 ## How it works
 
-[`launch.sh`](src/shared/launch.sh) opens the app with a few environment variables that load the skin into that one app. [`menu.sh`](src/shared/menu.sh) makes the menu entries, and the stand-in commands in `~/.local/bin`, for apps that open with the skin or the basic look by default. System Settings always has them, because its [`normal.sh`](src/skins/system-settings/normal.sh) adds the Katerial Reskin page.
+[`launch.sh`](src/shared/launch.sh) opens the app with a few environment variables that load the skin into that one app. [`menu.sh`](src/shared/menu.sh) makes the menu entries, and the stand-in commands in `~/.local/bin`, for apps that open with the skin or the basic look by default. System Settings always has them, because its [`normal.sh`](src/skins/system-settings/normal.sh) adds the Material Reskin page.
 
 | Folder | What is in it |
 |---|---|
@@ -144,7 +146,7 @@ All known problems are in the [bug tracker](BUG%20TRACKER.md).
 | `src/shared/controls/Katerial/` | The same look for Qt Quick (QML) pages |
 | `src/shared/kirigami/` | Restyled parts of KDE's Kirigami, such as cards |
 | `src/shared/icons/` | KDE icon names mapped to Material Symbols, and file types with their colours |
-| `src/shared/settings/` | The Katerial Reskin page in System Settings |
+| `src/shared/settings/` | The Material Reskin page in System Settings |
 | `src/shared/palettes/` | The built-in colours, and the script that makes colours from the wallpaper |
 | `src/shared/fonts/` | The included fonts and their licences |
 | `src/shared/config/` | KDE settings that only skinned apps see |

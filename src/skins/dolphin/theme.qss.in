@@ -7,6 +7,7 @@ QMenu::separator { background: transparent; height: 14px; margin: 0; }
 
 /* SETTINGS: the tiles in the sidebar are painted by PageTiles in style/katerial.cpp */
 KPageWidget > QFrame[frameShape="4"] { border: none; background: transparent; color: transparent; }
+KPageWidget QTabWidget::pane { padding-top: 44px; }
 QWidget[objectName="KPageView::Search"] QLineEdit { padding: 7px 0; font-size: 12px; }
 
 /* PROPERTIES: as in Wayfinder, see arrangeProperties in style/katerial.cpp */

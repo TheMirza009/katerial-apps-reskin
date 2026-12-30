@@ -16,18 +16,18 @@ cases=("$@")
 case " $ID ${ID_LIKE:-} " in
 *" arch "*)
     pacman -Syu --noconfirm --needed cmake gcc make qt6-base qt6-declarative kirigami kiconthemes kconfig kcmutils \
-        systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt dolphin ark kdialog \
+        systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt dolphin ark konsole kdialog \
         cage grim bubblewrap python-gobject kde-cli-tools accountsservice xorg-xwayland noto-fonts imagemagick mesa pipewire-pulse wireplumber \
         matugen plasma-workspace-wallpapers kvantum qt6ct
     [[ $# -gt 0 ]] || cases+=(wallpaper kvantum qt6ct) ;;
 *" fedora "*)
     dnf install -y cmake gcc-c++ make qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel kf6-kcmutils-devel \
-        plasma-systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt dolphin ark kdialog \
+        plasma-systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt dolphin ark konsole kdialog \
         cage grim bubblewrap python3-gobject kde-cli-tools dbus-daemon accountsservice xorg-x11-server-Xwayland google-noto-sans-fonts ImageMagick \
         mesa-dri-drivers pipewire-pulseaudio wireplumber findutils gawk util-linux diffutils procps-ng ;;
 *" suse "*)
     zypper --non-interactive install cmake gcc-c++ make qt6-base-devel qt6-base-private-devel qt6-declarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel kf6-kcmutils-devel \
-        systemsettings6 plasma6-systemmonitor plasma6-nm bluedevil6 plasma6-workspace plasma6-desktop plasma6-integration-plugin pavucontrol-qt dolphin ark kdialog \
+        systemsettings6 plasma6-systemmonitor plasma6-nm bluedevil6 plasma6-workspace plasma6-desktop plasma6-integration-plugin pavucontrol-qt dolphin ark konsole kdialog \
         cage grim bubblewrap python3-gobject kde-cli-tools6 dbus-1-daemon accountsservice xwayland noto-sans-fonts ImageMagick \
         Mesa-dri pipewire-pulseaudio wireplumber findutils gawk util-linux diffutils procps ;;
 *" debian "*)
@@ -36,7 +36,7 @@ case " $ID ${ID_LIKE:-} " in
     [[ "$ID" != neon ]] || kirigami=(kf6-kirigami-dev kf6-kiconthemes-dev kf6-kconfig-dev kf6-kcmutils-dev)
     apt-get update
     apt-get install -y cmake g++ make qt6-base-dev qt6-base-private-dev qt6-declarative-dev "${kirigami[@]}" \
-        systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt dolphin ark kdialog \
+        systemsettings plasma-systemmonitor plasma-nm bluedevil plasma-workspace plasma-desktop plasma-integration pavucontrol-qt dolphin ark konsole kdialog \
         cage grim bubblewrap python3-gi kde-cli-tools dbus accountsservice xwayland fonts-noto-core imagemagick \
         libgl1-mesa-dri libegl1 pipewire-pulse wireplumber procps ;;
 *) echo "No package list for $PRETTY_NAME"; exit 1 ;;
