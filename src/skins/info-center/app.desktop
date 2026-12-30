@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Info Center
+Icon=hwinfo
+Exec=kinfocenter
+Categories=Qt;KDE;System;

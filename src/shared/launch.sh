@@ -19,7 +19,7 @@ command=("$(real_command "$1")" "${@:2}")
 normal=("${command[@]}")
 [[ ! -x "$app/normal.sh" ]] || normal[0]="$app/normal.sh"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/katerial-reskin"
-build="$cache/build"
+build="$(build_folder)"
 
 build_space=30 # MB that a build needs
 

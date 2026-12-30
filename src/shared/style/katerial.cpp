@@ -164,6 +164,9 @@ inline bool inKonsole() {
     return is;
 }
 
+/// Info Center is System Settings under another name, so the file of the program does not tell them apart.
+inline bool inInfoCenter() { return QCoreApplication::applicationName() == "kinfocenter"; }
+
 /// These apps have menus with a card around every group. See paintMenu.
 inline bool hasCardMenus() { return inArk() || inDolphin() || inKonsole(); }
 
@@ -234,6 +237,7 @@ public:
         if (element == PE_FrameFocusRect && isFileArea(widget)) return paintFileFocus(option, painter);
         if (hasCardMenus() && (element == PE_IndicatorItemViewItemCheck || (element == PE_IndicatorCheckBox && qobject_cast<const QGroupBox *>(widget)))) return paintTick(option, painter);
         if (inArk() && paintArchiveRow(element, option, painter, widget)) return;
+        if (element == PE_PanelItemViewRow && inInfoCenter() && isSettingsPage(widget)) return paintWholeRow(option, painter, widget);
         if (element == PE_PanelItemViewRow && widget && widget->inherits("KDirOperatorDetailView")) return joinTreeRow(option, painter, widget);
         const auto *item = element == PE_PanelItemViewItem ? qstyleoption_cast<const QStyleOptionViewItem *>(option) : nullptr;
         if (!item || widget || !item->widget || !item->widget->inherits("KFilePlacesView")) return QProxyStyle::drawPrimitive(element, option, painter, widget);
@@ -399,6 +403,12 @@ public:
         if (widget->inherits("ConnectionEditorTabWidget")) {
             arrangeName(widget);
             return;
+        }
+        if (auto *splitter = qobject_cast<QSplitter *>(widget); splitter && inInfoCenter()) { // USB Devices
+            splitter->setHandleWidth(pageMargin);
+            QTimer::singleShot(0, splitter, [splitter] { // it is not in its page yet. Padding of its own would shift it in right-to-left languages.
+                if (auto *page = splitter->parentWidget(); page && page->layout() && isSettingsPage(page)) page->layout()->setContentsMargins(pageMargin, 4, pageMargin, pageMargin);
+            });
         }
         if (qobject_cast<QDialogButtonBox *>(widget)) {
             widget->installEventFilter(this); // see arrangeActions
@@ -736,6 +746,7 @@ private:
     /// Cancel, Apply, OK: Qt would put Apply before Cancel.
     static void arrangeActions(QDialogButtonBox *box) {
         auto *row = qobject_cast<QBoxLayout *>(box->layout());
+        if (row && inInfoCenter() && isSettingsPage(box)) box->setContentsMargins(pageMargin, 0, pageMargin, pageMargin); // in line with the cards
         QPushButton *apply = box->button(QDialogButtonBox::Apply), *cancel = box->button(QDialogButtonBox::Cancel);
         if (!row || !apply || !cancel || row->indexOf(apply) > row->indexOf(cancel)) return;
         row->removeWidget(apply);
@@ -789,6 +800,19 @@ private:
         const int half = space.width() / 2;
         painter->fillRect(mirror ? space.adjusted(-half, 0, -half, 0) : space.adjusted(half, 0, half, 0),
                           (*theme())(selected ? "secondary_container" : "surface_container_high"));
+    }
+
+    /// Info Center's USB devices: one shape as wide as the list. Qt asks for the row in parts, and each paints its piece.
+    static void paintWholeRow(const QStyleOption *option, QPainter *painter, const QWidget *widget) {
+        const auto *tree = qobject_cast<const QTreeView *>(widget);
+        if (!tree) return;
+        const bool selected = tree->selectionModel()->isSelected(tree->indexAt(option->rect.center())); // the state only tells it for some parts
+        if (!selected && !option->state.testFlag(State_MouseOver)) return;
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setClipRect(option->rect, Qt::IntersectClip);
+        painter->fillPath(roundedRect(QRect(tree->header()->sectionViewportPosition(0), option->rect.top(), tree->header()->sectionSize(0), option->rect.height()), fileRadius), (*theme())(selected ? "secondary_container" : "surface_container_high"));
+        painter->restore();
     }
 
     static bool hasPath(const QWidget *widget) {

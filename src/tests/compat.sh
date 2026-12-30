@@ -11,7 +11,7 @@ set -uo pipefail
 tests="$(cd "$(dirname "$0")" && pwd)"
 source_folder="$(dirname "$tests")"
 pictures="${PICTURES:-$source_folder/build/pictures}"
-all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin ark konsole file-dialog"
+all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin ark konsole info-center file-dialog"
 at_once="${AT_ONCE:-5}" # apps open at the same time
 
 # ── Cases ────────────────────────────────────────────────────────────────────
@@ -145,7 +145,7 @@ about[basic-light]="The basic look in light colours"
 case_basic-light() { case_basic; use_settings '[Colours]\nMode=light\n'; }
 about[basic-crash]="The basic look crashes while the app starts"
 case_basic-crash() {
-    want=normal; new_cache; copy_project broken; case_basic; apps="kinfocenter"
+    want=normal; new_cache; copy_project broken; case_basic; apps="kmenuedit"
     sed -i 's|^        watchStart(this);|&\n        qFatal("a test");|' "$project/shared/style/basic.h"
 }
 # DISPLAY
@@ -257,7 +257,7 @@ unset XDG_CACHE_HOME
 export -f open_app
 # Most cases share one finished skin, so make it first: "true" is an app that closes at once.
 rm -f "$shared_cache/katerial-reskin/failed"
-XDG_CACHE_HOME="$shared_cache" "$source_folder/shared/launch.sh" "$source_folder" true
+HOME="$homes" XDG_CACHE_HOME="$shared_cache" "$source_folder/shared/launch.sh" "$source_folder" true
 [[ -f "$shared_cache/katerial-reskin/build/versions" && ! -f "$shared_cache/katerial-reskin/failed" ]] || { cat "$shared_cache/katerial-reskin/build.log"; exit 1; }
 for name in "${cases[@]}"; do
     prepare "$name"

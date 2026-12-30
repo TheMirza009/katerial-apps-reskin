@@ -13,6 +13,14 @@ real_command() {
 # Basic, which get the basic look. An app in neither Apps nor Off was installed after the choice.
 chosen() { sed -n "s/^$1=//p" "${XDG_CONFIG_HOME:-$HOME/.config}/katerialreskinrc" 2>/dev/null | tr ',' ' '; }
 
+# Prints the folder with the built skin of the copy in $shared. A copy beside the installed one, such as the project's,
+# has its own: else each would replace the other's build, and an open app would lose the symbols only its copy has.
+build_folder() {
+    local installed="${XDG_DATA_HOME:-$HOME/.local/share}/katerial-reskin/shared" name=build
+    [[ ! -d "$installed" || "$shared" -ef "$installed" ]] || name=build-project
+    echo "${XDG_CACHE_HOME:-$HOME/.cache}/katerial-reskin/$name"
+}
+
 # Shows a message, or only prints it when $quiet is set.
 say() {
     echo "Material Reskin: $1" >&2

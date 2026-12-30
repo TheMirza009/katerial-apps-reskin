@@ -10,6 +10,7 @@ Desktop.ScrollView {
     id: root
 
     background: Item {}
+    readonly property InfoPage infoPage: InfoPage { view: root }
 
     // GALLERIES: theme pictures are cards, the chosen one has an outline.
     Component.onCompleted: {

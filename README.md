@@ -4,7 +4,7 @@ A Material 3 Expressive look for the KDE and Qt apps you already have, in the co
 
 This is an unofficial project, not made or endorsed by KDE. In System Settings, its page is called **Material Reskin**.
 
-**Version 0.10.1** · **10 of 16 apps done**
+**Version 0.11.0** · **11 of 16 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -58,7 +58,7 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 9 | Konsole | Done | `src/skins/konsole/run.sh` | `konsole` |
 | 10 | File Dialog | Done | `src/skins/file-dialog/run.sh` | `kdialog`, and KDE's desktop portal |
 | 11 | Discover | Planned | | `plasma-discover` |
-| 12 | Info Center | Planned | | `kinfocenter` |
+| 12 | Info Center | Done | `src/skins/info-center/run.sh` | `kinfocenter` |
 | 13 | Spectacle | Planned | | `spectacle` |
 | 14 | Haruna | Planned | | `haruna` |
 | 15 | Easy Effects | Later, not a KDE app | | `easyeffects` |
@@ -70,9 +70,11 @@ The **File Dialog** is KDE's open and save window, the one browsers and other ap
 
 **Konsole** gets a new look around the terminal: its toolbar, tabs, menus and settings. The terminal itself keeps the font, colours and cursor of your Konsole profile, and programs you start in it keep their usual look.
 
-If you installed the skins earlier, switch on what is new, such as Konsole (0.10.0), Ark (0.9.0), Dolphin and the File Dialog (both 0.8.2), under [Settings](#settings). Applying it closes the file dialogs that browsers have open.
+**Info Center** has the same sidebar as System Settings. Its pages show the same information as before, on cards, and copying and filtering work as usual.
 
-**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout, except in KDE's message boxes and language window: Discover, Info Center, Spectacle, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings). It is a small change: if your KDE apps already use the colours of your wallpaper, you mostly see rounder fields, tabs and selections.
+If you installed the skins earlier, switch on what is new, such as Info Center (0.11.0), Konsole (0.10.0), Ark (0.9.0), Dolphin and the File Dialog (both 0.8.2), under [Settings](#settings). Applying it closes the file dialogs that browsers have open.
+
+**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout, except in KDE's message boxes and language window: Discover, Spectacle, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings). It is a small change: if your KDE apps already use the colours of your wallpaper, you mostly see rounder fields, tabs and selections.
 
 GTK, GNOME and Electron apps cannot be skinned this way.
 
@@ -124,7 +126,7 @@ For the normal app just once, right-click its menu entry and choose "Open Withou
 
 Your buttons and shortcuts only open the skinned apps when `~/.local/bin` comes first in your `PATH`. The page tells you if it does not. Menu entries and commands that you made yourself are left alone.
 
-You can also run an app's script without installing, such as `src/skins/system-settings/run.sh`, or `src/shared/launch.sh --basic kinfocenter` for the basic look. Extra arguments go to the app.
+You can also run an app's script without installing, such as `src/skins/system-settings/run.sh`, or `src/shared/launch.sh --basic kmenuedit` for the basic look. Extra arguments go to the app.
 
 ## Known limits
 

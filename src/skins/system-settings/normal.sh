@@ -3,7 +3,7 @@
 shared="$(cd "$(dirname "$0")/../../shared" && pwd)"
 source "$shared/common.sh"
 settings="$(real_command systemsettings)"
-page="${XDG_CACHE_HOME:-$HOME/.cache}/katerial-reskin/build/page"
+page="$(build_folder)/page"
 
 # After an update the page is built again, for the next time. This does not wait for it.
 "$shared/launch.sh" --build </dev/null >/dev/null 2>&1 &

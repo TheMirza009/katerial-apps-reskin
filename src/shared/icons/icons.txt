@@ -394,3 +394,11 @@ archive-remove = delete
 preferences-plugin = widgets
 document-preview-archive = preview
 archive-insert-directory = create_new_folder
+
+# INFO CENTER
+preferences-devices-cpu = memory
+memory = dns
+drive-multidisk = database
+network-card = settings_ethernet
+battery = battery_full
+wayland = desktop_windows

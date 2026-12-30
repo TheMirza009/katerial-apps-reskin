@@ -1,0 +1,5 @@
+/* USB DEVICES: the only classic (Widgets) page. Two cards; the space around them is set in style/katerial.cpp. */
+ModuleView QSplitter::handle { background: transparent; image: none; }
+ModuleView QTreeView, ModuleView QTextEdit { background: @surface_container@; alternate-background-color: @surface_container@; border: none; border-radius: 23px; padding: 12px; }
+/* its rows are painted by paintWholeRow in style/katerial.cpp */
+ModuleView QTreeView::item, ModuleView QTreeView::item:hover, ModuleView QTreeView::item:selected { background: transparent; }

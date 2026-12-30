@@ -26,7 +26,13 @@ KT.AbstractCard {
     }
 
     Component.onCompleted: {
-        if (!isForm) return Qt.callLater(hideLines, root);
+        if (!isForm) {
+            if (Qt.application.name === "kinfocenter") {
+                leftPadding = rightPadding = topPadding = bottomPadding = 16; // KDE's 8 is too tight for these corners
+                if ("banner" in root) styleBanner(root.banner);
+            }
+            return Qt.callLater(hideLines, root);
+        }
         // KDE leaves out the space beside the settings, so wide ones touch the card's edge.
         implicitWidth = Qt.binding(() => contentItem.implicitWidth + contentItem.__assignedWidthForLabels + 16);
         let page = parent;
@@ -39,6 +45,21 @@ KT.AbstractCard {
         target: root.isForm ? root.contentItem : null
         function onChildrenChanged() { root.styleEntries(); }
         function onLabelWidthChanged() { Qt.callLater(root.measureLabels); }
+    }
+
+    // The icon and title at the top of a card, such as a disk's in Info Center.
+    function styleBanner(banner) {
+        const row = Array.from(banner.children).find(child => child instanceof RowLayout);
+        if (!row || banner.source.toString()) return;
+        const [icon, title] = row.children;
+        row.spacing = 12;
+        banner.titleMinimumIconSize = icon.Layout.preferredWidth = icon.Layout.preferredHeight = 24;
+        title.font.pointSize = Qt.binding(() => Math.max(12, Kirigami.Theme.defaultFont.pointSize * 1.2)); // 16px, or more with a large font
+        title.font.weight = Font.Medium;
+        banner.leftPadding = banner.topPadding = banner.rightPadding = 16;
+        banner.bottomPadding = 0;
+        banner.implicitHeight = Qt.binding(() => row.implicitHeight + 20); // KDE counts on its own, smaller padding
+        if (root.footer) root.footer.leftPadding = root.footer.rightPadding = -12; // the buttons' icons line up with the text
     }
 
     // Space replaces the lines between a card's columns, as in System Monitor.

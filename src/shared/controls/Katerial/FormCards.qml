@@ -44,6 +44,10 @@ QtObject {
             label.color = Qt.binding(() => Theme.color.on_surface_variant);
         }
         for (const separator of rows().filter(row => row.Kirigami.FormData.isSection)) {
+            if (separator instanceof Kirigami.Heading) { // the title itself, as on Info Center's Energy page
+                styleTitle(separator);
+                continue;
+            }
             separator.opacity = 0;
             if (separator.Kirigami.FormData.label === "") separator.Layout.preferredHeight = 13; // or the cards touch
         }
