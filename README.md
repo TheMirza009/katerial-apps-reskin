@@ -1,6 +1,8 @@
-# Katerial Apps Reskin
+# Material Reskin for KDE
 
 A Material 3 Expressive look for the KDE and Qt apps you already have, in the colours of your wallpaper.
+
+This is an unofficial project, not made or endorsed by KDE. In System Settings it is called **Katerial Reskin**.
 
 **Version 0.9.0** · **9 of 16 apps done**
 
@@ -83,8 +85,8 @@ The fonts are included and only loaded inside the skinned apps.
 ## Install
 
 ```sh
-git clone https://github.com/TheMirza009/katerial-apps-reskin.git
-cd katerial-apps-reskin
+git clone https://github.com/TheMirza009/material-reskin-for-kde.git
+cd material-reskin-for-kde
 ./install.sh
 ```
 
