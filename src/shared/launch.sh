@@ -6,6 +6,7 @@
 #   launch.sh --is-built     only tells whether the skin is built, with its exit status
 # The app folder may hold a theme.qss.in with extra rules for that app. An app that shows
 # another one inside it can load that one's rules too, by setting KATERIAL_ALSO to its folder.
+# An app with Qt Quick parts of its own has them in controls/<style name>, on top of the shared ones.
 # With KATERIAL_NO_WAIT the normal app opens while the skin has to be built.
 # Whatever goes wrong with the skin, the normal app opens instead, or its normal.sh if the folder has one.
 set -eo pipefail
@@ -63,10 +64,11 @@ build_skin() {
     command -v c++ >/dev/null || open_normal "The skin needs a C++ compiler to build itself. Please install one, such as GCC."
     [[ "$(df -Pm "$cache" | awk 'NR == 2 { print $4 }')" -ge $build_space ]] || open_normal "There is no space left to build the skin."
     # The check needs the skin's variables until it ends, so it must not give them back as an app does.
+    # It only checks the shared parts: a mistake in one app's own parts must not take the skin from the others.
     say "Building the skin. This takes a moment and is only needed after an update."
     rm -rf "$new"
     if cmake -S "$shared/style" -B "$new" -DCMAKE_BUILD_TYPE=Release && cmake --build "$new" --parallel "$(nproc)" \
-        && (basic=""; unset KATERIAL_OPENS_APPS; skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$new/check" "$shared/style/check.qml"); then
+        && (basic=""; app="$shared"; unset KATERIAL_OPENS_APPS; skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$new/check" "$shared/style/check.qml"); then
         rm -rf "$build"
         mv "$new" "$build"
         echo "$versions" >"$build/versions"
@@ -110,6 +112,11 @@ skin() {
     # QT QUICK
     export QML_IMPORT_PATH="$shared/controls:$1/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
     export QT_QUICK_CONTROLS_STYLE=Katerial
+    for own in "$app"/controls/*/qmldir; do
+        [[ -f "$own" ]] || continue
+        QML_IMPORT_PATH="$app/controls:$QML_IMPORT_PATH"
+        QT_QUICK_CONTROLS_STYLE="$(basename "$(dirname "$own")")"
+    done
     export KDE_KIRIGAMI_FORMS_STYLE=cards
     # KDE SETTINGS that go with the skin. These two folders are still there in a window that a skinned app opens.
     [[ "${XDG_CONFIG_DIRS:-}" == "$shared/config:"* ]] || export XDG_CONFIG_DIRS="$shared/config:${XDG_CONFIG_DIRS:-/etc/xdg}"
@@ -146,6 +153,16 @@ done
 if [[ ! -f "${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/user/generated/colors.json" ]] && command -v matugen >/dev/null \
     && "$shared/palettes/wallpaper.sh" "$cache/wallpaper" >"$cache/wallpaper.log" 2>&1; then
     palettes="$cache/wallpaper"
+fi
+
+# An app's own Qt Quick parts are checked once, or a mistake in them would leave the app without a window.
+if [[ -f "$app/controls/check.qml" ]]; then
+    parts="$(cat "$app"/controls/check.qml "$app"/controls/*/* | cksum)" checked="$build/checked-$(basename "$app")"
+    if [[ "$(cat "$checked" 2>/dev/null)" != "$parts" ]]; then
+        (unset KATERIAL_OPENS_APPS; skin "$build"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$build/check" "$app/controls/check.qml") >"$cache/parts.log" 2>&1 \
+            || open_normal "$(why_failed "$cache/parts.log")"
+        echo "$parts" >"$checked"
+    fi
 fi
 
 # ── Open it ──────────────────────────────────────────────────────────────────

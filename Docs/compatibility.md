@@ -7,7 +7,7 @@ What Material Reskin was tried on, what protects your apps when something change
 - **Normal app**: the skin cannot work there, so the normal app opens and a message says why.
 - **Not tested**: nobody has tried it, whatever we expect.
 
-Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with the six apps that were finished then. Dolphin was tested on 2026-12-29 with colours, fonts, icons, scales, X11, German, Arabic, Urdu, GNOME, no KDE theme, the first build and a crash: all work, and after the crash the normal app opened. Its Properties and settings windows were tested the same day in light, dark and Arabic, and Properties also with a large font and at 150 % and 200 %. Ark was tested on 2026-12-29 in the set-ups below, except the missing app, with a zip archive open: all work, and the normal Ark opens where the table says so. Without the `plasma-integration` package its folder icons are hard to see in dark colours. Konsole was tested on 2026-12-30 in the set-ups below, except the missing app and our page alone, with one tab open: all work, and the normal Konsole opens where the table says so. Its tabs, split views, settings and profile editor were tested the same day in fewer set-ups, see [its plan](plans/konsole.md). Info Center was tested on 2026-12-30 in the set-ups below, except the missing app and our page alone, on About this System: all work, and the normal Info Center opens where the table says so. Its 23 pages were looked at in dark and light, and nine of them also in Arabic and with a large font.
+Last full test: 2026-12-24, on Arch Linux with Qt 6.12.1, KDE Frameworks 6.32 and Plasma 6.8.3, with the six apps that were finished then. Dolphin was tested on 2026-12-29 with colours, fonts, icons, scales, X11, German, Arabic, Urdu, GNOME, no KDE theme, the first build and a crash: all work, and after the crash the normal app opened. Its Properties and settings windows were tested the same day in light, dark and Arabic, and Properties also with a large font and at 150 % and 200 %. Ark was tested on 2026-12-29 in the set-ups below, except the missing app, with a zip archive open: all work, and the normal Ark opens where the table says so. Without the `plasma-integration` package its folder icons are hard to see in dark colours. Konsole was tested on 2026-12-30 in the set-ups below, except the missing app and our page alone, with one tab open: all work, and the normal Konsole opens where the table says so. Its tabs, split views, settings and profile editor were tested the same day in fewer set-ups, see [its plan](plans/konsole.md). Info Center was tested on 2026-12-30 in the set-ups below, except the missing app and our page alone, on About this System: all work, and the normal Info Center opens where the table says so. Its 23 pages were looked at in dark and light, and nine of them also in Arabic and with a large font. Haruna 1.9.1 was tested on 2026-12-31 in the set-ups below, except the missing app and our page alone, with an empty window: all work, and the normal Haruna opens where the table says so. Playing, its menus, playlist and settings were tested the same day in fewer set-ups, see [its plan](plans/haruna.md).
 
 ## Distros
 
@@ -53,7 +53,7 @@ All of these were tried on the Arch computer, in an invisible window with a thro
 | | System Settings in KDE's normal style with our page added, light and dark (`page-only`) | Works |
 | | Turning the skins off and on from the page in both styles, updating and uninstalling (`install_test.sh`) | Works |
 | | Our page is missing, cannot be built or crashes (`install_test.sh`) | System Settings opens without it |
-| Basic look | KDE's seven apps without a skin, dark and light (`basic`, `basic-light`) | Works. Spectacle only showed its message that it needs KWin, so its own windows were not seen. Menus and dropdowns were only seen in a test window |
+| Basic look | KDE's six apps without a skin, dark and light (`basic`, `basic-light`) | Works. Spectacle only showed its message that it needs KWin, so its own windows were not seen. Menus and dropdowns were only seen in a test window |
 | | Switching it on and off from the page in both styles, and programs opened from an app with the basic look, or from Konsole with its skin (`install_test.sh`) | Works, those programs keep their normal look |
 | | It crashes at the start (`basic-crash`) | Normal app |
 | Folders | Spaces, quotes and non-English letters (`odd-path`) | Works |
@@ -68,6 +68,7 @@ All of these were tried on the Arch computer, in an invisible window with a thro
 | | The app itself (`no-app`) | A message says that it is not installed |
 | Updates | Another Plasma version (`update`) | Works, the skin builds itself again |
 | | The skin does not build, does not load, or crashes at the start (`build-fails`, `part-fails`, `crash`) | Normal app |
+| | One of the parts that only Haruna has does not load (`own-part-fails`) | Normal Haruna, the other apps keep their skin |
 
 ## Speed
 
@@ -85,6 +86,7 @@ Start time until the window appears, and memory with the window open. Middle of 
 | Dolphin, basic look | 216 ms | 232 ms | 51 MB | 52 MB |
 | Konsole (2026-12-30, nine rounds) | 210 ms | 304 ms | 54 MB | 56 MB |
 | Info Center (2026-12-30, five rounds) | 866 ms | 1016 ms | 222 MB | 228 MB |
+| Haruna (2026-12-31, five rounds, empty window) | 1112 ms | 1246 ms | 297 MB | 314 MB |
 | Konsole, basic look | 187 ms | 210 ms | 52 MB | 52 MB |
 
 Building the skin takes about 12 seconds here. It happens at the first start and after an update of Qt, KDE Frameworks, Plasma or the skin.
@@ -93,7 +95,7 @@ Building the skin takes about 12 seconds here. It happens at the first start and
 
 An update of Qt or KDE can still break the skin. These things keep the app usable when that happens:
 
-- **The skin cannot be built or loaded.** After each build, a small program loads the style and each restyled part once. If one fails, the normal app opens.
+- **The skin cannot be built or loaded.** After each build, a small program loads the style and each restyled part once. If one fails, the normal app opens. Haruna's own parts are checked the same way when Haruna first opens after a change.
 - **The app crashes while starting.** The normal app opens. The next start tries the skin again.
 - **The Material Reskin page crashes** in System Settings without the skin. System Settings opens again without the page.
 - **A failed build** is not repeated at every start. It is tried again after an update, after something was installed, or the next day.
@@ -118,6 +120,7 @@ These are not promised to stay the same, so look here first after an update that
 | The order of items inside Kirigami's `FormLayout`, and `buddies` | `controls/Katerial/FormCards.qml` | Settings pages lose their cards, or look wrong |
 | Private names in System Settings: `searchMode`, `headerHeight`, `drawerCollapsed`, `tAction`, `__textLabelWidth` | `TextField.qml`, `RowSurface.qml`, `kirigami/AbstractCard.qml` | Sidebar width, group cards or label widths go back to KDE's |
 | System Monitor's faces, legends and table cells: `rowHovered`, `maximumValueWidth` | `ScrollView.qml`, `kirigami/AbstractCard.qml` | Tables and charts keep a plainer look |
+| How Haruna's window is built, and that it applies its own colour scheme and style after the start | `src/skins/haruna/controls/`, `LookKeeper` in `style/katerial.cpp` | That part keeps a plainer look, or Haruna's saved colours win |
 | `KIconTheme::forceThemeForTests`, which sets the icon theme for one app | `style/katerial.cpp` | The skin does not build: normal app |
 | `KDE_COLOR_SCHEME_PATH`, which gives one app its own colours | `style/theme.h` | Some colours in Qt Quick pages stay KDE's |
 | Where System Settings looks for pages, and its category "themes" | `settings/` | The Material Reskin page is missing |

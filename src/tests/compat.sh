@@ -11,7 +11,7 @@ set -uo pipefail
 tests="$(cd "$(dirname "$0")" && pwd)"
 source_folder="$(dirname "$tests")"
 pictures="${PICTURES:-$source_folder/build/pictures}"
-all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin ark konsole info-center file-dialog"
+all_apps="system-settings bluetooth users wifi-ethernet volume-control system-monitor dolphin ark konsole info-center haruna file-dialog"
 at_once="${AT_ONCE:-5}" # apps open at the same time
 
 # ── Cases ────────────────────────────────────────────────────────────────────
@@ -188,6 +188,8 @@ about[build-fails]="The skin does not compile any more"
 case_build-fails() { want=normal; apps="${apps%% *}"; new_cache; copy_project broken; echo 'this does not compile' >>"$project/shared/style/katerial.cpp"; }
 about[part-fails]="Qt does not accept one of the restyled parts any more"
 case_part-fails() { want=normal; apps="${apps%% *}"; new_cache; copy_project broken; sed -i 's/^    padding: .*/    noSuchProperty: 1/' "$project/shared/controls/Katerial/Button.qml"; }
+about[own-part-fails]="Qt does not accept one of the parts that only Haruna has any more"
+case_own-part-fails() { want=normal; apps=haruna; new_cache; copy_project broken; sed -i 's/^    padding: .*/    noSuchProperty: 1/' "$project/skins/haruna/controls/KaterialHaruna/MenuBar.qml"; }
 about[crash]="The skin crashes while the app starts"
 case_crash() {
     want=normal; new_cache; copy_project broken
@@ -203,7 +205,7 @@ groups_basic="basic basic-light basic-crash"
 groups_display="scale-1.25 scale-1.5 scale-2 x11"
 groups_languages="german urdu arabic japanese"
 groups_missing="no-cmake no-compiler no-dev-files no-app"
-groups_updates="update first-build build-fails part-fails crash"
+groups_updates="update first-build build-fails part-fails own-part-fails crash"
 everything="normal $groups_colours $groups_fonts $groups_settings $groups_folders $groups_installed $groups_basic $groups_display $groups_languages $groups_missing $groups_updates"
 
 # ── Running ──────────────────────────────────────────────────────────────────

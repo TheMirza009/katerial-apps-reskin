@@ -1,0 +1,19 @@
+# Haruna's own controls. Anything not listed here comes from the shared ones in shared/controls/Katerial.
+module KaterialHaruna
+import Katerial
+ItemDelegate 1.0 ItemDelegate.qml
+Menu 1.0 Menu.qml
+MenuBar 1.0 MenuBar.qml
+MenuBarItem 1.0 MenuBarItem.qml
+MenuItem 1.0 MenuItem.qml
+Popup 1.0 Popup.qml
+RadioDelegate 1.0 RadioDelegate.qml
+ScrollView 1.0 ScrollView.qml
+Slider 1.0 Slider.qml
+TextField 1.0 TextField.qml
+TabBar 1.0 TabBar.qml
+TabButton 1.0 TabButton.qml
+ToolBar 1.0 ToolBar.qml
+ToolButton 1.0 ToolButton.qml
+internal SettingsCards SettingsCards.qml
+internal SliderTrack SliderTrack.qml

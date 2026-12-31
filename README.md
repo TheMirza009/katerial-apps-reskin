@@ -4,7 +4,7 @@ A Material 3 Expressive look for the KDE and Qt apps you already have, in the co
 
 This is an unofficial project, not made or endorsed by KDE. In System Settings, its page is called **Material Reskin**.
 
-![Version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FTheMirza009%2Fmaterial-reskin-for-kde%2Fmain%2Fsrc%2Fshared%2Fversion.txt&search=%5B0-9.%5D%2B&label=version) **11 of 16 apps done**
+![Version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FTheMirza009%2Fmaterial-reskin-for-kde%2Fmain%2Fsrc%2Fshared%2Fversion.txt&search=%5B0-9.%5D%2B&label=version) **12 of 16 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -60,7 +60,7 @@ More are in [screenshots](screenshots). The networks, Bluetooth devices, user an
 | 11 | Discover | Planned | | `plasma-discover` |
 | 12 | Info Center | Done | `src/skins/info-center/run.sh` | `kinfocenter` |
 | 13 | Spectacle | Planned | | `spectacle` |
-| 14 | Haruna | Planned | | `haruna` |
+| 14 | Haruna | Done | `src/skins/haruna/run.sh` | `haruna` |
 | 15 | Easy Effects | Later, not a KDE app | | `easyeffects` |
 | 16 | Firewall | Later, needs a GTK theme | | `firewall-config` |
 
@@ -72,9 +72,11 @@ The **File Dialog** is KDE's open and save window, the one browsers and other ap
 
 **Info Center** has the same sidebar as System Settings. Its pages show the same information as before, on cards, and copying and filtering work as usual.
 
-If you installed the skins earlier, switch on what is new, such as Info Center (0.11.0), Konsole (0.10.0), Ark (0.9.0), Dolphin and the File Dialog (both 0.8.2), under [Settings](#settings). Applying it closes the file dialogs that browsers have open.
+**Haruna** plays as before, and the video itself is not changed. Its own "Colour scheme" and "GUI style" settings are still saved, but only show in the normal Haruna.
 
-**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout, except in KDE's message boxes and language window: Discover, Spectacle, Haruna, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings). It is a small change: if your KDE apps already use the colours of your wallpaper, you mostly see rounder fields, tabs and selections.
+If you installed the skins earlier, switch on what is new, such as Haruna (0.12.0), Info Center (0.11.0), Konsole (0.10.0), Ark (0.9.0), Dolphin and the File Dialog (both 0.8.2), under [Settings](#settings). Applying it closes the file dialogs that browsers have open.
+
+**Basic look:** until they get a skin of their own, KDE's other apps can have the same colours and rounder shapes, without any change to their layout, except in KDE's message boxes and language window: Discover, Spectacle, Menu Editor, Emoji Selector, Welcome Center and Crashed Processes Viewer. It is off until you switch it on under [Settings](#settings). It is a small change: if your KDE apps already use the colours of your wallpaper, you mostly see rounder fields, tabs and selections.
 
 GTK, GNOME and Electron apps cannot be skinned this way.
 
@@ -143,7 +145,7 @@ All known problems are in the [bug tracker](BUG%20TRACKER.md).
 
 | Folder | What is in it |
 |---|---|
-| `src/skins/` | One folder per app: the script that opens it, and its own rules if it needs any |
+| `src/skins/` | One folder per app: the script that opens it, and its own rules or Qt Quick parts if it needs any |
 | `src/shared/style/` | Qt style plugin for classic (Widgets) windows, the basic look (`basic.h`), and the wallpaper palette |
 | `src/shared/basic.txt` | The apps that can get the basic look |
 | `src/shared/controls/Katerial/` | The same look for Qt Quick (QML) pages |

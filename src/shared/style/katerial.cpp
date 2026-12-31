@@ -166,6 +166,12 @@ inline bool inKonsole() {
     return is;
 }
 
+/// Haruna's window is Qt Quick.
+inline bool inHaruna() {
+    static const bool is = QFileInfo(QCoreApplication::applicationFilePath()).fileName() == "haruna";
+    return is;
+}
+
 /// Info Center is System Settings under another name, so the file of the program does not tell them apart.
 inline bool inInfoCenter() { return QCoreApplication::applicationName() == "kinfocenter"; }
 
@@ -179,6 +185,41 @@ inline bool isProperties(const QWidget *widget) { return inDolphin() && widget->
 inline bool isFileArea(const QWidget *widget) {
     return widget && widget->parentWidget() && widget->parentWidget()->inherits("KItemListContainerViewport");
 }
+
+// ── Haruna ───────────────────────────────────────────────────────────────────
+
+/// Haruna sets the colour scheme and style from its own settings, also at its start. They stay saved for the
+/// normal Haruna, but here the skin's come back right after.
+class LookKeeper : public QObject {
+public:
+    LookKeeper() : QObject(qApp) { qApp->installEventFilter(this); }
+
+    /// Qt deletes the old style when an app sets another one.
+    void watch(QStyle *own) {
+        connect(own, &QObject::destroyed, this, [] {
+            if (QCoreApplication::closingDown()) return;
+            QTimer::singleShot(0, qApp, [] {
+                QApplication::setStyle("Katerial");
+                theme()->apply();
+            });
+        });
+    }
+
+    bool eventFilter(QObject *object, QEvent *event) override {
+        if (object == qApp && event->type() == QEvent::DynamicPropertyChange && !busy
+            && static_cast<QDynamicPropertyChangeEvent *>(event)->propertyName() == "KDE_COLOR_SCHEME_PATH") {
+            busy = true; // our own change comes through here too
+            QTimer::singleShot(0, this, [this] {
+                theme()->applyColours();
+                busy = false;
+            });
+        }
+        return false;
+    }
+
+private:
+    bool busy = false;
+};
 
 // ── Style ────────────────────────────────────────────────────────────────────
 
@@ -213,6 +254,10 @@ public:
             if (qEnvironmentVariableIsSet("KATERIAL_OPENS_APPS")) leaveAppsAlone();
         });
         watchStart(this);
+        if (inHaruna()) {
+            static auto *keeper = new LookKeeper;
+            keeper->watch(this);
+        }
     }
 
     // Clicking a slider jumps there, as it does in the shell.

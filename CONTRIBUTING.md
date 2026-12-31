@@ -15,6 +15,7 @@
    A skin without an `app.desktop` is not offered anywhere and only opens with its `run.sh`.
    `X-Katerial-DBus=<name>` in it makes the skin also answer that D-Bus service while it is switched on, with its `service.sh`. The file dialog has only this and no `Exec`.
    Two variables that a `run.sh` can set: `KATERIAL_VIEW` names the colour behind lists when they are not the window's colour (they get no stripes then), and `KATERIAL_OPENS_APPS=yes` is for an app that opens other apps, which must not get the skin.
+   When a Qt Quick app needs parts that would change other skins, give it its own in `controls/<style name>/`, as `src/skins/haruna/` does. Its `qmldir` imports `Katerial`, so everything that is not in it comes from the shared parts. Add the style's name to `styles` in `src/shared/style/CMakeLists.txt`, and load each part once in `controls/check.qml`: if one fails, the normal app opens.
 4. Update the app's row, and the count, in [README.md](README.md), and the [version](#version).
 
 The basic look is for KDE apps without a skin. To offer it for another one, add a line to `src/shared/basic.txt`. `src/shared/style/basic.h` paints it on top of KDE's Breeze style: it only changes shapes and colours, never sizes or positions, except in KDE's message boxes and language window (`src/shared/style/dialogs.h`), and has no rules for single apps.
@@ -30,6 +31,7 @@ src/tests/compat.sh                 # all set-ups, takes a while
 src/tests/compat.sh normal light    # only these; --list shows them all
 src/tests/install_test.sh           # installing, the Material Reskin page, updating and uninstalling
 src/tests/speed.sh                  # start time and memory, with and without the skin
+src/tests/playback.sh               # Haruna: dropped frames and processor time, with and without the skin, on your own screen
 ```
 
 The pictures are in `src/build/pictures/`. They show your real name and networks, so do not share them. After a full run, update [compatibility](Docs/compatibility.md), and only write "Works" for what you looked at.

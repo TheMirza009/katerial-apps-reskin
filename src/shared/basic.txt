@@ -2,7 +2,6 @@
 # An app that gets a skin of its own in skins/ leaves this list.
 plasma-discover      org.kde.discover
 spectacle            org.kde.spectacle
-haruna               org.kde.haruna
 kmenuedit            org.kde.kmenuedit
 plasma-emojier       org.kde.plasma.emojier
 plasma-welcome       org.kde.plasma-welcome

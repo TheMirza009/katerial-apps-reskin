@@ -53,7 +53,10 @@ add_custom_target(icons ALL DEPENDS "${theme}/index.theme")
 # that ignores KDE's settings. Ours is KDE's own plugin under our style's name.
 find_file(kirigami_platform "plugins/kf6/kirigami/platform/org.kde.desktop.so" PATHS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}/.." NO_DEFAULT_PATH REQUIRED)
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/plugins/kf6/kirigami/platform")
-file(CREATE_LINK "${kirigami_platform}" "${CMAKE_BINARY_DIR}/plugins/kf6/kirigami/platform/Katerial.so" SYMBOLIC)
+set(styles Katerial KaterialHaruna) # Haruna's is in skins/haruna/controls
+foreach(style ${styles})
+    file(CREATE_LINK "${kirigami_platform}" "${CMAKE_BINARY_DIR}/plugins/kf6/kirigami/platform/${style}.so" SYMBOLIC)
+endforeach()
 
 # Kirigami looks for restyled parts in styles/<style name>/ of its own folder. So make a
 # folder of links to KDE's files, with ours added as styles/Katerial.
@@ -67,4 +70,6 @@ foreach(part ${parts})
     file(RELATIVE_PATH name "${qml_folder}/org/kde/kirigami" "${part}")
     file(CREATE_LINK "${part}" "${kirigami}/${name}" SYMBOLIC)
 endforeach()
-file(CREATE_LINK "${CMAKE_CURRENT_SOURCE_DIR}/../kirigami" "${kirigami}/styles/Katerial" SYMBOLIC)
+foreach(style ${styles})
+    file(CREATE_LINK "${CMAKE_CURRENT_SOURCE_DIR}/../kirigami" "${kirigami}/styles/${style}" SYMBOLIC)
+endforeach()

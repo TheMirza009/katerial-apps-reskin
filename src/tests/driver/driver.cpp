@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Test tool: plays mouse and keyboard steps inside an app. KATERIAL_STEPS holds
 // steps separated by ';' :  wait MS | click X Y | right X Y | press X Y | move X Y | release X Y
+//                           enter X Y : the mouse comes into the window, which some apps wait for
 //                           drag X1 Y1 X2 Y2 : presses, moves there with the button held, releases
 //                           pull X1 Y1 X2 Y2 : the same without releasing, for pictures during a drag
 //                           wheel X Y DELTA | key NAME | type TEXT | choose NAME | shot FILE | tree | quit
@@ -80,6 +81,7 @@ private:
             for (QWidget *top : QApplication::topLevelWidgets())
                 if (top->isVisible()) tree(top, 0);
         } else if (!window()) qWarning("driver: no window for %s", qPrintable(step));
+        else if (verb == "enter") QWindowSystemInterface::handleEnterEvent(window(), point(words), window()->mapToGlobal(point(words)));
         else if (verb == "move") mouse(words, Qt::NoButton, Qt::NoButton, QEvent::MouseMove);
         else if (verb == "press") mouse(words, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
         else if (verb == "drag" || verb == "pull") { // pull keeps the button held: end with release

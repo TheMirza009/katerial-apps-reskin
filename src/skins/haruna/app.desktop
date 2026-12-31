@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Haruna
+Icon=haruna
+Exec=haruna
+Categories=Qt;KDE;AudioVideo;Player;Video;
