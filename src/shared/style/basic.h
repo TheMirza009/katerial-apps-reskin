@@ -37,7 +37,7 @@ public:
     using QProxyStyle::polish;
     void polish(QWidget *widget) override {
         QProxyStyle::polish(widget);
-        if (!messageSymbol(widget).isEmpty()) widget->installEventFilter(this); // it is still empty now
+        if (isMessage(widget) || widget->inherits("KMessageDialog")) widget->installEventFilter(this); // it is still empty now
         if (isLanguageWindow(widget)) {
             loadSymbols();
             orderButtons(widget);
@@ -50,9 +50,9 @@ public:
         if (event->type() == QEvent::LayoutRequest)
             if (auto *window = qobject_cast<QWidget *>(object); window && isLanguageWindow(window)) arrangeLanguages(window);
         auto *widget = event->type() == QEvent::Show ? qobject_cast<QWidget *>(object) : nullptr;
-        if (const QString symbol = widget ? messageSymbol(widget) : QString(); !symbol.isEmpty() && !widget->property("katerialMessage").toBool()) {
+        if (widget && (isMessage(widget) || widget->inherits("KMessageDialog")) && !widget->property("katerialMessage").toBool()) {
             orderButtons(widget);
-            if (loadSymbols()) arrangeMessage(widget, symbol, false);
+            arrangeMessage(widget, false);
             if (widget->property("katerialMessage").toBool()) {
                 QPalette palette = widget->palette();
                 palette.setColor(QPalette::Window, role("surface_container_high"));
@@ -64,7 +64,7 @@ public:
     }
 
     int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *data) const override {
-        if (hint == SH_DialogButtonLayout && widget && (isLanguageWindow(widget->window()) || !messageSymbol(widget->window()).isEmpty())) return QDialogButtonBox::GnomeLayout;
+        if (hint == SH_DialogButtonLayout && widget && (isLanguageWindow(widget->window()) || isMessage(widget->window()) || widget->window()->inherits("KMessageDialog"))) return QDialogButtonBox::GnomeLayout;
         return QProxyStyle::styleHint(hint, option, widget, data);
     }
 

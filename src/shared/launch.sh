@@ -3,6 +3,7 @@
 #   launch.sh <app folder> <command> [arguments]
 #   launch.sh --basic <command> [arguments]   for apps without a skin of their own: only the basic look
 #   launch.sh --build        only builds the skin, if that is needed
+#   launch.sh --is-built     only tells whether the skin is built, with its exit status
 # The app folder may hold a theme.qss.in with extra rules for that app. An app that shows
 # another one inside it can load that one's rules too, by setting KATERIAL_ALSO to its folder.
 # With KATERIAL_NO_WAIT the normal app opens while the skin has to be built.
@@ -10,7 +11,8 @@
 set -eo pipefail
 shared="$(cd "$(dirname "$0")" && pwd)"
 source "$shared/common.sh"
-quiet=""
+quiet="" only_check=""
+if [[ "$1" == --is-built ]]; then only_check=yes; set -- --build; fi
 if [[ "$1" == --build ]]; then quiet=yes; set -- "$shared/.." true; fi
 basic=""
 if [[ "$1" == --basic ]]; then basic=yes; fi
@@ -117,6 +119,7 @@ skin() {
 
 palettes="$shared/palettes"
 versions="$(versions)"
+if [[ -n "$only_check" ]]; then trap - EXIT; is_built && exit 0 || exit 1; fi
 if ! is_built; then
     if [[ -n "${KATERIAL_NO_WAIT:-}" && -z "$quiet" ]]; then # build it for the next time
         "$shared/launch.sh" --build </dev/null >/dev/null 2>&1 &

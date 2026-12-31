@@ -8,6 +8,7 @@
 #include <KIconLoader>
 #include <KIconTheme>
 #include <KLocalizedString>
+#include <KSharedConfig>
 #include <KSqueezedTextLabel>
 #include <QFileInfo>
 #include <QAbstractItemView>
@@ -37,6 +38,7 @@
 #include <QRadioButton>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDockWidget>
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -204,9 +206,10 @@ public:
         QProxyStyle::polish(application);
         if (sheetScheduled) return;
         loadFonts();
+        theme()->applyColours();
         sheetScheduled = true;
         QTimer::singleShot(0, this, [] {
-            theme()->apply();
+            theme()->applySheet();
             if (qEnvironmentVariableIsSet("KATERIAL_OPENS_APPS")) leaveAppsAlone();
         });
         watchStart(this);
@@ -365,7 +368,10 @@ public:
         }
         if (inDolphin()) {
             if (qobject_cast<QSplitter *>(widget) && isMainToolbar(widget->parentWidget())) widget->setMinimumWidth(shortPath); // else the buttons after it are hidden early
-            if (widget->inherits("DolphinMainWindow")) widget->setContentsMargins(dolphinSpace, 0, dolphinSpace, dolphinSpace);
+            if (widget->inherits("DolphinMainWindow")) {
+                widget->setContentsMargins(dolphinSpace, 0, dolphinSpace, dolphinSpace);
+                widenPlaces(static_cast<QMainWindow *>(widget));
+            }
             if (isMainToolbar(widget)) widget->installEventFilter(this); // see eventFilter
             if (widget->inherits("DolphinView")) {
                 widget->setAttribute(Qt::WA_StyledBackground);
@@ -419,14 +425,14 @@ public:
             widget->installEventFilter(this); // a fallback language was added, see eventFilter
             return;
         }
-        if (!messageSymbol(widget).isEmpty()) {
+        if (isMessage(widget)) {
             widget->setProperty("katerialDialog", true); // for the stylesheet
             widget->installEventFilter(this); // it is still empty now, see eventFilter
             return;
         }
         if (widget->inherits("KMessageDialog")) {
             widget->setProperty("katerialDialog", true);
-            arrangeMessage(widget, {}, true);
+            arrangeMessage(widget, true);
             return;
         }
         if (widget->inherits("CustomTitle")) {
@@ -555,9 +561,9 @@ public:
                 bar->style()->polish(bar);
             }
         }
-        if (const QString symbol = messageSymbol(widget); !symbol.isEmpty()) {
+        if (isMessage(widget)) {
             if (event->type() == QEvent::Show && !widget->property("katerialMessage").toBool()) {
-                arrangeMessage(widget, symbol, true);
+                arrangeMessage(widget, true);
                 if (widget->property("katerialMessage").toBool()) fitMessage(widget);
             }
             return false;
@@ -818,6 +824,18 @@ private:
     static bool hasPath(const QWidget *widget) {
         const QList<QWidget *> children = widget->findChildren<QWidget *>(Qt::FindDirectChildrenOnly);
         return std::any_of(children.begin(), children.end(), [](const QWidget *child) { return child->inherits("KUrlNavigator"); });
+    }
+
+    /// Dolphin: the first time, its list of places is as wide as the names that KDE has found by then. This is wide enough
+    /// for the usual ones. Later, Dolphin has the width that the user left it with.
+    static void widenPlaces(QMainWindow *window) {
+        static constexpr int letters = 28;
+        const auto isSaved = [](const KSharedConfigPtr &file, const char *group) { return file->group(group).hasKey("State"); };
+        if (isSaved(KSharedConfig::openStateConfig(), "State") || isSaved(KSharedConfig::openConfig(), "MainWindow")) return;
+        QTimer::singleShot(0, window, [window] {
+            auto *places = window->findChild<QDockWidget *>("placesDock");
+            if (places && places->isVisible()) window->resizeDocks({ places }, { places->fontMetrics().averageCharWidth() * letters }, Qt::Horizontal);
+        });
     }
 
     /// Dolphin: the part of the toolbar with the path of one half of a split view.
@@ -1709,7 +1727,7 @@ private:
         if (auto *button = qobject_cast<QToolButton *>(widget)) return paintButton(button);
         if (auto *button = qobject_cast<QPushButton *>(widget)) return paintPushButton(button), true;
         if (auto *radio = qobject_cast<QRadioButton *>(widget)) return paintRadio(radio), true;
-        if (auto *box = qobject_cast<QCheckBox *>(widget)) return paintSwitch(box), true;
+        if (auto *box = qobject_cast<QCheckBox *>(widget)) return box->window()->property("katerialMessage").toBool() ? paintCheckBox(box) : paintSwitch(box), true;
         if (auto *combo = qobject_cast<QComboBox *>(widget)) return paintCombo(combo), true;
         if (auto *meter = qobject_cast<QProgressBar *>(widget)) return paintMeter(meter), true;
         if (auto *label = qobject_cast<QLabel *>(widget))
@@ -2358,6 +2376,26 @@ private:
         drawSymbol(*painter, option->rect, element == PE_IndicatorArrowDown ? "keyboard_arrow_down" : element == PE_IndicatorArrowLeft ? "chevron_left" : "chevron_right", 18,
                    isFolder ? widget->palette().color(QPalette::Text) : (*theme())("on_surface_variant"));
         painter->restore();
+    }
+
+    /// In a message, "Do not ask again" is one more choice that is only used with a button, so it is a tick box and not a switch.
+    static void paintCheckBox(QCheckBox *box) {
+        Animator *animator = Animator::of(box);
+        const qreal on = animator->to("on", box->isChecked() ? 1 : 0, effects);
+        const QRectF square = mirrored(box, QRectF(0, box->height() / 2.0 - 9, 18, 18));
+        QPainter painter(box);
+        painter.setRenderHint(QPainter::Antialiasing);
+        if (!box->isEnabled()) painter.setOpacity(0.4);
+        const QPainterPath shape = roundedRect(square.adjusted(1, 1, -1, -1), 2);
+        QColor fill = (*theme())("primary");
+        fill.setAlphaF(on);
+        painter.fillPath(shape, fill);
+        painter.strokePath(shape, QPen(mix((*theme())(box->underMouse() ? "on_surface" : "on_surface_variant"), (*theme())("primary"), on), 2));
+        if (box->isChecked()) drawSymbol(painter, square, "check", 16, (*theme())("on_primary"));
+        if (box->hasFocus() && animator->keyboardFocus) drawFocus(painter, roundedRect(square, 3));
+        painter.setFont(box->font());
+        painter.setPen((*theme())("on_surface_variant"));
+        painter.drawText(mirrored(box, box->rect().adjusted(18 + 12, 0, 0, 0)), Qt::AlignVCenter | Qt::AlignLeft, withoutShortcut(box->text()));
     }
 
     // Material switch instead of a tick box.

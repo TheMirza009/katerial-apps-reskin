@@ -190,6 +190,25 @@ KCM.SimpleKCM {
                 onToggled: settings.basic = kcm.basicApps.map(app => app.id).filter(id => id === modelData.id ? checked : settings.basic.includes(id))
             }
         }
+
+        // ── About ────────────────────────────────────────────────────────────
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "About"
+        }
+        QQC2.Label {
+            Kirigami.FormData.label: "Version:"
+            text: kcm.version
+        }
+        QQC2.Label {
+            Kirigami.FormData.label: "Author:"
+            text: "Mirza AbdulMoeed"
+        }
+        Kirigami.UrlButton {
+            Kirigami.FormData.label: "Source code:"
+            text: "github.com/TheMirza009/material-reskin-for-kde"
+            url: "https://" + text
+        }
     }
 
     QQC2.ButtonGroup { id: modes }

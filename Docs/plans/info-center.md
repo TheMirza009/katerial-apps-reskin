@@ -45,7 +45,3 @@ A copy of the project that is not the installed one builds the skin in its own f
 - Copying while the filter is on.
 - Real SMART disks, Samba with shares, Energy with history or several batteries, Firmware Security with `fwupdmgr`, and Window Manager with KWin.
 - Other distros (no containers on this computer), and real Plasma and GNOME sessions.
-
-## Left to do
-
-With a large font, the titles of sections are smaller than the text, also in System Settings (row 202 in the [bug tracker](../../BUG%20TRACKER.md)).

@@ -4,7 +4,7 @@ A Material 3 Expressive look for the KDE and Qt apps you already have, in the co
 
 This is an unofficial project, not made or endorsed by KDE. In System Settings, its page is called **Material Reskin**.
 
-**Version 0.11.0** · **11 of 16 apps done**
+![Version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FTheMirza009%2Fmaterial-reskin-for-kde%2Fmain%2Fsrc%2Fshared%2Fversion.txt&search=%5B0-9.%5D%2B&label=version) **11 of 16 apps done**
 
 ![System Settings with the skin](screenshots/system-settings/desktop-effects.png)
 
@@ -105,7 +105,7 @@ If the build says that something is missing, install these packages and run it a
 | openSUSE Tumbleweed | `sudo zypper install cmake gcc-c++ make qt6-declarative-devel kf6-kirigami-devel kf6-kiconthemes-devel kf6-kconfig-devel kf6-kcmutils-devel` |
 | Debian, Kubuntu | `sudo apt install cmake g++ make qt6-declarative-dev libkirigami-dev libkf6iconthemes-dev libkf6config-dev libkf6kcmutils-dev` |
 
-**Update:** run `git pull` and `./install.sh` again. It keeps your choices. After an update of Qt or KDE the skin builds itself again.
+**Update:** run `git pull` and `./install.sh` again. It keeps your choices. If this version is already installed and nothing has to be built, it asks before it installs again. After an update of Qt or KDE the skin builds itself again.
 
 **Remove:** run `./uninstall.sh`. It takes away everything the skin has made, including its settings, and your apps open as they did before.
 
@@ -119,6 +119,7 @@ After installing, System Settings has a Material Reskin page under Colours & The
 - **File icons:** Material icons for files and folders in the skinned apps, or the ones of your own icon theme. Their colours come from the theme, are KDE's own for each file type, or are one colour. Apps change the next time you open them.
 - **Default apps:** choose which apps open with the skin from your normal menu entries, buttons and shortcuts. Turn the switch off to get all normal apps back. System Settings then has KDE's own look, and keeps only this page. An app from the list that you install later gets its skin by itself, once you open this page or another app with a skin. Apps you switched off stay off.
 - **Other KDE apps:** switch on the basic look, for all of them or only for some.
+- **About:** the installed version, and a link to this project.
 
 An app opened in another way, for example by a program that starts it directly, has its normal look. Which file manager a browser opens with "Show in folder" stays as it was.
 

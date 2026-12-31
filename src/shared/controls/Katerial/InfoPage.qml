@@ -67,7 +67,7 @@ QtObject {
     }
 
     function styleTitle(title) {
-        title.font.pointSize = 12; // 16px
+        title.font.pointSize = Theme.titleSize;
         title.font.weight = Font.Medium;
         title.leftPadding = title.rightPadding = 4;
     }

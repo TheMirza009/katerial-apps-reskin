@@ -15,7 +15,7 @@
    A skin without an `app.desktop` is not offered anywhere and only opens with its `run.sh`.
    `X-Katerial-DBus=<name>` in it makes the skin also answer that D-Bus service while it is switched on, with its `service.sh`. The file dialog has only this and no `Exec`.
    Two variables that a `run.sh` can set: `KATERIAL_VIEW` names the colour behind lists when they are not the window's colour (they get no stripes then), and `KATERIAL_OPENS_APPS=yes` is for an app that opens other apps, which must not get the skin.
-4. Update the app's row, the count and the version in [README.md](README.md).
+4. Update the app's row, and the count, in [README.md](README.md), and the [version](#version).
 
 The basic look is for KDE apps without a skin. To offer it for another one, add a line to `src/shared/basic.txt`. `src/shared/style/basic.h` paints it on top of KDE's Breeze style: it only changes shapes and colours, never sizes or positions, except in KDE's message boxes and language window (`src/shared/style/dialogs.h`), and has no rules for single apps.
 
@@ -54,4 +54,4 @@ Add every bug or missing feature to the [bug tracker](BUG%20TRACKER.md), followi
 
 ## Version
 
-It is only kept at the top of [README.md](README.md). The middle number is how many apps are done (0.6.0 = six), and the last one goes up with every other commit. 1.0.0 is when every app in the list is done.
+It is only kept in [version.txt](src/shared/version.txt). The README, the Material Reskin page and `install.sh` read it from there. The README shows the version that is on GitHub. The middle number is how many apps are done (0.6.0 = six), and the last one goes up with every other commit. 1.0.0 is when every app in the list is done.

@@ -17,6 +17,7 @@ class Page : public KQuickManagedConfigModule {
     Q_PROPERTY(QVariantList apps MEMBER apps CONSTANT)
     Q_PROPERTY(QVariantList basicApps READ basicApps CONSTANT)
     Q_PROPERTY(QString noWallpaper MEMBER noWallpaper CONSTANT)
+    Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool installed READ installed CONSTANT)
     Q_PROPERTY(bool commandsAreUsed READ commandsAreUsed CONSTANT)
 public:
@@ -74,6 +75,12 @@ public:
             found.append(QVariantMap { { "id", words[0] }, { "name", file.group("Desktop Entry").readEntry("Name", words[0]) } });
         }
         return found;
+    }
+
+    /// The version of this skin, from the one file that has it.
+    QString version() const {
+        QFile file(shared + "/version.txt");
+        return file.open(QFile::ReadOnly) ? QString::fromUtf8(file.readAll()).trimmed() : QString();
     }
 
     /// Only install.sh makes the apps open with the skin by default, not a skin that is tried out from its folder.

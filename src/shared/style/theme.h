@@ -106,9 +106,18 @@ public:
 
     /// Gives KDE's own drawing code the same colours, then styles the widgets.
     void apply() {
+        applyColours();
+        if (!isBasic) applySheet();
+    }
+
+    /// The skin does this before the app makes any text: links in it keep the colour that they get then. Always
+    /// both, because Kirigami reads the scheme when the palette changes.
+    void applyColours() {
         writeScheme();
         qApp->setPalette(palette());
-        if (isBasic) return; // it has no stylesheet
+    }
+
+    void applySheet() {
         QString sheet;
         for (const QString &name : sheets) {
             QFile file(name);

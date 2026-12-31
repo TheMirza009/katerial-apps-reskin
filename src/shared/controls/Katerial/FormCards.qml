@@ -71,7 +71,7 @@ QtObject {
     function styleTitle(title) {
         title.Layout.alignment = Qt.AlignLeft | Qt.AlignBottom;
         title.Layout.leftMargin = 4 - sidePadding;
-        title.font.pointSize = 12; // 16px
+        title.font.pointSize = Theme.titleSize;
         title.font.weight = Font.Medium;
     }
 

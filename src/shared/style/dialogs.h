@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QStyle>
 #include <QVBoxLayout>
 
 // A field with its name on the outline
@@ -28,73 +29,71 @@ inline QString withoutColon(const QString &text) {
 
 // ── Message boxes ────────────────────────────────────────────────────────────
 
-/// The symbol for one of KDE's message boxes, which have their kind as a name, such as "warningTwoActions". Empty for
-/// other widgets.
-inline QString messageSymbol(const QWidget *widget) {
-    if (widget->metaObject() != &QDialog::staticMetaObject) return {};
+/// One of KDE's message boxes, which have their kind as a name, such as "warningTwoActions".
+inline bool isMessage(const QWidget *widget) {
+    if (widget->metaObject() != &QDialog::staticMetaObject) return false;
     const QString kind = widget->objectName();
-    return kind == "error" ? "error" : kind.startsWith("warning") ? "warning" : kind == "information" ? "info" : kind.startsWith("question") ? "help" : "";
+    return kind == "error" || kind.startsWith("warning") || kind == "information" || kind.startsWith("question");
 }
 
-/// An icon and a headline above the text. Only the last button, which confirms, is filled. Without a symbol the icon that KDE
-/// chose is coloured. The basic look has no stylesheet for the text and the buttons, so they get their fonts here.
-inline void arrangeMessage(QWidget *dialog, const QString &symbol, bool hasSheet) {
+/// KDE's text with one style: closer paragraphs instead of empty lines, and file names in the text's own font, only stronger.
+inline QString messageText(QString text) {
+    if (!Qt::mightBeRichText(text)) return text;
+    static const QRegularExpression gap("(?:<br\\s*/?>\\s*){2,}"), name("<(tt|code)\\b[^>]*>(.*?)</\\1>", QRegularExpression::DotMatchesEverythingOption), strong("</?(?:strong|b)>");
+    text.remove(strong);
+    text.replace(name, QString("<span style=\"color:%1; font-weight:500\">\\2</span>").arg((*theme())("on_surface").name()));
+    static constexpr auto space = "<br/><span style=\"font-size:8px\"><br/></span>";
+    return text.replace(gap, space);
+}
+
+/// A headline above the text, both from the same edge, and no icon. Only the last button, which confirms, is filled. The basic
+/// look has no stylesheet for the text and the buttons, so they get their fonts here.
+inline void arrangeMessage(QWidget *dialog, bool hasSheet) {
     auto *actions = dialog->findChild<QDialogButtonBox *>();
     QWidget *content = dialog->layout() ? dialog->layout()->itemAt(0)->widget() : nullptr;
     auto *column = content ? qobject_cast<QVBoxLayout *>(content->layout()) : nullptr;
     if (!actions || !column || dialog->property("katerialMessage").toBool()) return;
     dialog->setProperty("katerialMessage", true);
-    static constexpr int padding = 20; // Material 3 has 20 and 16 for a mouse, in Compose's AlertDialog
+    static constexpr int padding = 24, width = 480; // Material 3 allows 280 to 560
     dialog->layout()->setContentsMargins(padding, padding, padding, padding);
-    dialog->layout()->setSpacing(16);
+    dialog->layout()->setSpacing(24);
     column->setSpacing(16);
-    auto *top = new QVBoxLayout; // the icon and the headline are closer together
-    top->setSpacing(4);
-    column->insertLayout(0, top);
 
-    const QList<QLabel *> labels = content->findChildren<QLabel *>();
+    for (auto *row : content->findChildren<QHBoxLayout *>()) { // the space between the icon and the text
+        row->setSpacing(0);
+        for (int i = 0; i < row->count(); ++i)
+            if (QSpacerItem *space = row->itemAt(i)->spacerItem(); space && space->sizeHint().width() > 0) space->changeSize(0, 0);
+        row->invalidate();
+    }
+    for (QLabel *label : content->findChildren<QLabel *>()) {
+        if (!label->pixmap().isNull()) {
+            label->hide();
+            continue;
+        }
+        label->setText(messageText(label->text()));
+        label->setMinimumWidth(width - 2 * padding);
+        if (hasSheet) { // it may have got its colour before the dialog was known as one
+            label->style()->unpolish(label);
+            label->style()->polish(label);
+        } else { // body medium
+            QFont font = label->font();
+            font.setPixelSize(14);
+            label->setFont(font);
+            QPalette palette = label->palette();
+            palette.setColor(QPalette::WindowText, (*theme())("on_surface_variant"));
+            label->setPalette(palette);
+        }
+    }
     if (!dialog->windowTitle().isEmpty()) {
         auto *headline = new QLabel(dialog->windowTitle(), content);
         headline->setObjectName("katerialHeadline");
         headline->setWordWrap(true);
-        headline->setAlignment(Qt::AlignCenter);
         if (!hasSheet) {
             QFont font = headline->font();
             font.setPixelSize(24);
             headline->setFont(font);
         }
-        top->insertWidget(0, headline);
-    }
-    for (QLabel *label : labels) {
-        if (label->pixmap().isNull()) {
-            label->setMinimumWidth(440); // a dialog of 480. Material 3 allows 280 to 560
-            if (!hasSheet) { // body medium
-                QFont font = label->font();
-                font.setPixelSize(14);
-                label->setFont(font);
-                QPalette palette = label->palette();
-                palette.setColor(QPalette::WindowText, (*theme())("on_surface_variant"));
-                label->setPalette(palette);
-            }
-            continue;
-        }
-        const qreal scale = dialog->devicePixelRatioF();
-        static constexpr int size = 40; // a thin symbol looks too small above the headline
-        QPixmap icon = label->pixmap().scaled(QSize(size, size) * scale, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-        icon.setDevicePixelRatio(scale);
-        if (!symbol.isEmpty()) icon.fill(Qt::transparent);
-        QPainter painter(&icon);
-        if (!symbol.isEmpty()) {
-            const int symbolSize = symbol == "warning" ? size : size * 11 / 10; // the font has circles smaller than the triangle
-            drawSymbol(painter, QRectF(0, 0, size, size), symbol, symbolSize, (*theme())(symbol == "error" ? "error" : "secondary"));
-        } else {
-            painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-            painter.fillRect(QRect(0, 0, size, size), (*theme())("secondary"));
-        }
-        painter.end();
-        label->setPixmap(icon);
-        label->setMinimumSize(0, 0);
-        top->insertWidget(0, label, 0, Qt::AlignHCenter);
+        column->insertWidget(0, headline);
     }
 
     actions->layout()->setSpacing(8);

@@ -12,6 +12,17 @@ Desktop.ScrollView {
     background: Item {}
     readonly property InfoPage infoPage: InfoPage { view: root }
 
+    // Links in rich text keep the colour of the moment that Qt read the text, so it has to read it again.
+    readonly property color linkColor: Theme.color.primary
+    onLinkColorChanged: Qt.callLater(refreshLinks, root)
+    function refreshLinks(item) {
+        if (item instanceof Text && item.textFormat === Text.RichText) {
+            item.textFormat = Text.PlainText;
+            item.textFormat = Text.RichText;
+        }
+        for (const child of item.children) refreshLinks(child);
+    }
+
     // GALLERIES: theme pictures are cards, the chosen one has an outline.
     Component.onCompleted: {
         for (const line of parent?.children ?? []) // no lines beside lists, as in Shortcuts

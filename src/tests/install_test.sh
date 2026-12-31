@@ -92,11 +92,33 @@ everyday() {
     "$project/src/shared/launch.sh" --build 2>/dev/null
     check "the project's own copy does not replace the installed build" [ -s "$build-project/versions" -a "$(cat "$build/versions")" = "$before_build" ]
 
+    # The same version again: it asks, and Enter means no.
+    local version made
+    version="$(cat "$project/src/shared/version.txt")"
+    made() { stat -c %W:%i "$installed"; } # changes when it is installed again
+    made="$(made)"
+    echo | "$project/install.sh" >"$HOME/again.log" 2>&1
+    check "the same version again: it asks, and Enter means no" [ "$(made)" = "$made" -a -n "$(grep "$version is already installed" "$HOME/again.log")" -a -n "$(grep 'Nothing was changed' "$HOME/again.log")" ]
+    "$project/install.sh" --no >"$HOME/again.log" 2>&1
+    check "--no means no there too" [ "$(made)" = "$made" ]
+    echo y | "$project/install.sh" >"$HOME/again.log" 2>&1
+    check "y installs it again" [ "$(made)" != "$made" -a -n "$(grep "$version is installed" "$HOME/again.log")" ]
+    made="$(made)"
+    echo changed >>"$build/versions"
+    "$project/install.sh" </dev/null >"$HOME/again.log" 2>&1
+    check "without a fitting build it installs without asking" [ "$(made)" != "$made" -a -z "$(grep 'already installed' "$HOME/again.log")" ]
+    echo 0.0.1 >"$installed/shared/version.txt"
+    "$project/install.sh" </dev/null >"$HOME/again.log" 2>&1
+    check "an older version is updated without asking" [ "$(cat "$installed/shared/version.txt")" = "$version" -a -n "$(grep 'Version 0.0.1 was installed' "$HOME/again.log")" ]
+    check "and the choice is still kept" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,info-center,konsole,system-monitor,users,volume-control,wifi-ethernet" ]
+    open_page about-normal "wheel 760 500 -6000;wait 800"
+
     open_page normal-all "$down;choose System Settings;$apply"
     check "page, normal style: System Settings switched on" opens systemsettings.desktop system-settings/run.sh
     open_page file-colours "choose KDE's own;$apply"
     check "page, skinned: KDE's colours for file icons" grep -qxF FileColours=kde "$HOME/.config/katerialreskinrc"
     open_page skin-again "choose Use them for files and folders;$apply"
+    open_page about-skinned "wheel 760 500 -6000;wait 800"
     check "page, skinned: file icons switched off" grep -qxF Files=false "$HOME/.config/katerialreskinrc"
     "$tests/drive.sh" "wait 4000;quit" kcmshell6 kcm_users >"$HOME/users.log" 2>&1
     check "closed apps leave no files behind" [ -z "$(ls "$XDG_RUNTIME_DIR" | grep katerial)" ]
@@ -169,7 +191,7 @@ basic_look() {
 
     # Dolphin, Ark, Konsole and Info Center had the basic look before they got a skin.
     kwriteconfig6 --file "$HOME/.config/katerialreskinrc" --group Default --key Basic dolphin,ark,konsole,kinfocenter,kmenuedit
-    "$project/install.sh" >"$HOME/install.log" 2>&1
+    "$project/install.sh" --yes >"$HOME/install.log" 2>&1
     check "an update takes apps with a skin of their own out of the basic look" [ "$(chosen Basic)" = kmenuedit ]
     check "and keeps the skin off for Dolphin" is_normal dolphin
     check "and for Ark" is_normal ark
@@ -210,7 +232,7 @@ later() {
     check "page: Ark switched off" [ "$(chosen)" = "$all" -a "$(chosen Off)" = ark ]
     open_app
     check "it stays off when another app opens" is_normal ark
-    "$project/install.sh" >"$HOME/install.log" 2>&1
+    "$project/install.sh" --yes >"$HOME/install.log" 2>&1
     check "and after an update" [ "$(chosen)" = "$all" -a "$(chosen Off)" = ark ]
 
     rm "$HOME/bin/ark"

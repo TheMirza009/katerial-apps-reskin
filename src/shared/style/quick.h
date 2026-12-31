@@ -10,6 +10,7 @@
 class QuickTheme : public QObject {
     Q_OBJECT
     Q_PROPERTY(QQmlPropertyMap *color READ color CONSTANT)
+    Q_PROPERTY(qreal titleSize READ titleSize CONSTANT)
     Q_PROPERTY(qreal animationFactor READ animationFactor CONSTANT)
 public:
     QuickTheme() {
@@ -18,6 +19,8 @@ public:
     }
 
     QQmlPropertyMap *color() { return colors; }
+    /// The titles above cards, in points: 16px, and more when the user has a font larger than 11.
+    static qreal titleSize() { return 12 * qMax(1.0, QFontInfo(QApplication::font()).pointSizeF() / 11); }
     static qreal animationFactor() { return ::animationFactor(); }
 
     // One object per engine: an app may run several. KDE's own components (messages,

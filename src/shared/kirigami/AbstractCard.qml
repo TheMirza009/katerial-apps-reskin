@@ -54,7 +54,7 @@ KT.AbstractCard {
         const [icon, title] = row.children;
         row.spacing = 12;
         banner.titleMinimumIconSize = icon.Layout.preferredWidth = icon.Layout.preferredHeight = 24;
-        title.font.pointSize = Qt.binding(() => Math.max(12, Kirigami.Theme.defaultFont.pointSize * 1.2)); // 16px, or more with a large font
+        title.font.pointSize = Theme.titleSize;
         title.font.weight = Font.Medium;
         banner.leftPadding = banner.topPadding = banner.rightPadding = 16;
         banner.bottomPadding = 0;
@@ -115,7 +115,7 @@ KT.AbstractCard {
         const section = parent, title = section?.header;
         if (!title) return;
         section.spacing = 12;
-        title.font.pointSize = 12; // 16px
+        title.font.pointSize = Theme.titleSize;
         title.font.weight = Font.Medium;
         title.leftPadding = 4;
     }

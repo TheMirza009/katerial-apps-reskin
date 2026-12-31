@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Installs the skins for the current user, without a password. Run it again to update.
-#   install.sh [--yes | --no]   answers the question about the default apps, without asking
+#   install.sh [--yes | --no]   answers its question without asking: about the default apps the first time, and
+#                               about installing again when this version is already installed
 # An update keeps your earlier choice. uninstall.sh takes everything away again.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -16,6 +17,32 @@ case "${1:-}" in
     "") answer="" ;;
     *) echo "Usage: install.sh [--yes | --no]"; exit 2 ;;
 esac
+
+# ── Is there something to do? ────────────────────────────────────────────────
+
+version="$(cat "$here/src/shared/version.txt")"
+
+# Whether the installed files are the same as these, and their build still fits this computer.
+is_up_to_date() {
+    local part
+    [[ "$(cat "$target/shared/version.txt" 2>/dev/null)" == "$version" ]] || return 1
+    for part in shared skins; do diff -rq "$here/src/$part" "$target/$part" >/dev/null || return 1; done
+    for part in uninstall.sh LICENSE; do cmp -s "$here/$part" "$target/$part" || return 1; done
+    "$target/shared/launch.sh" --is-built 2>/dev/null
+}
+
+if is_up_to_date; then
+    echo "Material Reskin $version is already installed, and nothing has to be built."
+    again="$answer"
+    [[ -n "$again" ]] || read -rp "Install it again anyway? [y/N] " again || again=n # nobody to ask
+    if [[ ! "$again" =~ ^[Yy] ]]; then echo "Nothing was changed."; exit 0; fi
+elif [[ -d "$target" ]]; then
+    old="$(cat "$target/shared/version.txt" 2>/dev/null || true)"
+    if [[ "$old" == "$version" ]]; then echo "Installing Material Reskin $version again, because its files or its build are not up to date."
+    else echo "Installing Material Reskin $version. Version ${old:-0.11.0 or older} was installed."; fi
+else
+    echo "Installing Material Reskin $version."
+fi
 
 # ── Which apps open with the skin ────────────────────────────────────────────
 
@@ -72,7 +99,7 @@ cp "$cache/build/share/icons/KaterialReskin/symbols/katerial-reskin.svg" "$data/
 "$target/shared/menu.sh"
 
 echo
-echo "Installed. Choose the colours and which apps open with the skin in System Settings, under Colours & Themes > Material Reskin."
+echo "Material Reskin $version is installed. Choose the colours and which apps open with the skin in System Settings, under Colours & Themes > Material Reskin."
 if [[ "$(readlink -f "$(command -v systemsettings)")" != "$target/shared/command.sh" ]]; then
     echo "For now this only works from your app menu. Buttons and shortcuts follow when ~/.local/bin comes first in your PATH; on some systems logging in again is enough."
 fi

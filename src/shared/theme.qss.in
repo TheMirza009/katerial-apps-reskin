@@ -12,6 +12,8 @@ QDialog[katerialDialog="true"] { background: @surface_container_high@; }
 QDialog[katerialDialog="true"] QLabel { color: @on_surface_variant@; }
 QDialog[katerialDialog="true"] #katerialHeadline { color: @on_surface@; font-size: 24px; }
 QDialog[katerialDialog="true"] QPushButton { font-weight: 500; }
+QDialog[katerialDialog="true"] QCheckBox { spacing: 12px; }
+QDialog[katerialDialog="true"] QCheckBox::indicator { width: 18px; height: 18px; }
 
 /* TABS: left padding leaves room for the icon */
 QTabWidget::pane { border: none; padding-top: 10px; }
