@@ -9,6 +9,7 @@
 # An app with Qt Quick parts of its own has them in controls/<style name>, on top of the shared ones.
 # With KATERIAL_NO_WAIT the normal app opens while the skin has to be built.
 # Whatever goes wrong with the skin, the normal app opens instead, or its normal.sh if the folder has one.
+# Only when it is told to stop before the app is open, it ends without opening anything.
 set -eo pipefail
 shared="$(cd "$(dirname "$0")" && pwd)"
 source "$shared/common.sh"
@@ -42,6 +43,29 @@ if [[ -z "${command[0]}" ]]; then
 fi
 trap 'open_normal "The skin could not be set up."' EXIT
 
+# ── Being stopped ────────────────────────────────────────────────────────────
+
+# Runs something that can take a while in a process group of its own, so that stop can end all of it at once.
+working=""
+run() {
+    local status=0
+    set -m
+    "$@" &
+    working=$!
+    set +m
+    wait "$working" || status=$?
+    working=""
+    return $status
+}
+stop() { # <signal number>
+    trap - EXIT
+    [[ -z "$working" ]] || kill -- "-$working" 2>/dev/null || true
+    exit $((128 + $1))
+}
+trap 'stop 1' HUP
+trap 'stop 2' INT
+trap 'stop 15' TERM
+
 # ── Build ────────────────────────────────────────────────────────────────────
 
 # Changes with every update of Qt, KDE Frameworks, Plasma or this skin.
@@ -59,22 +83,30 @@ has_failed() {
 }
 
 build_skin() {
-    local log="$cache/build.log" new="$cache/build.new"
     command -v cmake >/dev/null || open_normal "The skin needs CMake to build itself. Please install it."
     command -v c++ >/dev/null || open_normal "The skin needs a C++ compiler to build itself. Please install one, such as GCC."
     [[ "$(df -Pm "$cache" | awk 'NR == 2 { print $4 }')" -ge $build_space ]] || open_normal "There is no space left to build the skin."
-    # The check needs the skin's variables until it ends, so it must not give them back as an app does.
-    # It only checks the shared parts: a mistake in one app's own parts must not take the skin from the others.
     say "Building the skin. This takes a moment and is only needed after an update."
+    run compile >"$cache/build.log" 2>&1
+}
+
+# The check needs the skin's variables until it ends, so it must not give them back as an app does.
+# It only checks the shared parts: a mistake in one app's own parts must not take the skin from the others.
+compile() {
+    local new="$cache/build.new"
     rm -rf "$new"
     if cmake -S "$shared/style" -B "$new" -DCMAKE_BUILD_TYPE=Release && cmake --build "$new" --parallel "$(nproc)" \
-        && (basic=""; app="$shared"; unset KATERIAL_OPENS_APPS; skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$new/check" "$shared/style/check.qml"); then
+        && (basic=""; app="$shared"; unset KATERIAL_OPENS_APPS; skin "$new"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout --foreground 60 "$new/check" "$shared/style/check.qml"); then
         rm -rf "$build"
         mv "$new" "$build"
         echo "$versions" >"$build/versions"
     else
         echo "$versions" >"$cache/failed"
-    fi >"$log" 2>&1
+    fi
+}
+
+check_own_parts() {
+    (unset KATERIAL_OPENS_APPS; skin "$build"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout --foreground 60 "$build/check" "$app/controls/check.qml")
 }
 
 # CMakeLists.txt and check.cpp start the lines that are meant for people with "katerial: ".
@@ -135,7 +167,7 @@ if ! is_built; then
     fi
     mkdir -p "$cache" 2>/dev/null && [[ -w "$cache" ]] || open_normal "The skin cannot write to $cache."
     exec 9>"$cache/lock"
-    flock 9 # another app may be building it
+    run flock 9 # another app may be building it
     is_built || has_failed || build_skin
     exec 9>&-
     is_built || open_normal "$(why_failed "$cache/build.log")"
@@ -159,8 +191,7 @@ fi
 if [[ -f "$app/controls/check.qml" ]]; then
     parts="$(cat "$app"/controls/check.qml "$app"/controls/*/* | cksum)" checked="$build/checked-$(basename "$app")"
     if [[ "$(cat "$checked" 2>/dev/null)" != "$parts" ]]; then
-        (unset KATERIAL_OPENS_APPS; skin "$build"; QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 timeout 60 "$build/check" "$app/controls/check.qml") >"$cache/parts.log" 2>&1 \
-            || open_normal "$(why_failed "$cache/parts.log")"
+        run check_own_parts >"$cache/parts.log" 2>&1 || open_normal "$(why_failed "$cache/parts.log")"
         echo "$parts" >"$checked"
     fi
 fi
@@ -173,7 +204,7 @@ fi
 # The skin deletes this file once the app is up and running, so a later crash is not blamed on the start.
 export KATERIAL_STARTING
 KATERIAL_STARTING="$(mktemp -p "${XDG_RUNTIME_DIR:-/tmp}" katerial-starting-XXXXXX || true)"
-trap - EXIT
+trap - EXIT HUP INT TERM
 status=0
 (skin "$build"; exec "${command[@]}") || status=$?
 if [[ -f "$KATERIAL_STARTING" ]]; then

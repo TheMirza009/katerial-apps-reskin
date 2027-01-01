@@ -83,6 +83,10 @@ restart_services() {
 
 # ── Make them again ──────────────────────────────────────────────────────────
 
+# Prints a path for an Exec line, in quotes only when it needs them: xdg-mime cannot read a path in quotes, and then
+# names another app as the default.
+exec_path() { if [[ "$1" =~ ^[[:alnum:]/._+-]+$ ]]; then echo "$1"; else echo "\"$1\""; fi; }
+
 # Reads a desktop file and writes one that opens a script. If that is the skin, the normal app is
 # in the right-click menu. Menus hide it again when that app is removed later (TryExec).
 #   open_with <script> [normal command]
@@ -96,7 +100,7 @@ open_with() {
         { print }
         $0 == "[Desktop Entry]" { print ENVIRON["MARK"]; if (ENVIRON["NORMAL"]) print "TryExec=" ENVIRON["NORMAL"]; if (ENVIRON["ACTIONS"]) print "Actions=" ENVIRON["ACTIONS"] }
     ' <<<"$file"
-    [[ -z "${2:-}" ]] || printf '\n[Desktop Action without-skin]\nName=Open Without the Skin\nExec="%s"\n' "$2"
+    [[ -z "${2:-}" ]] || printf '\n[Desktop Action without-skin]\nName=Open Without the Skin\nExec=%s\n' "$(exec_path "$2")"
 }
 
 # Makes the stand-in for a command.
@@ -121,7 +125,7 @@ copy_entries() {
 #   answer_service <name> <script>
 answer_service() {
     mkdir -p "$services"
-    grep -qsxF "Name=$1" "$services"/*.service /dev/null || printf '[D-BUS Service]\n# %s\nName=%s\nExec="%s"\n' "$mark" "$1" "$2" >"$services/$1.service"
+    grep -qsxF "Name=$1" "$services"/*.service /dev/null || printf '[D-BUS Service]\n# %s\nName=%s\nExec=%s\n' "$mark" "$1" "$(exec_path "$2")" >"$services/$1.service"
 }
 
 for folder in "$skins"/*/; do
@@ -134,9 +138,9 @@ for folder in "$skins"/*/; do
     normal="$(real_command "${command[0]}")"
     [[ ! -x "$skins/$app/normal.sh" ]] || normal="$skins/$app/normal.sh"
     if [[ "$skinned" == *" $app "* ]]; then
-        scripts=("\"$skins/$app/run.sh\"" "$normal")
+        scripts=("$(exec_path "$skins/$app/run.sh")" "$normal")
     elif [[ "$normal" == "$skins/"* ]]; then
-        scripts=("\"$normal\"")
+        scripts=("$(exec_path "$normal")")
     else
         continue
     fi
@@ -149,6 +153,6 @@ for command in $(chosen Basic); do
     normal="$(real_command "$command")"
     [[ -n "$normal" ]] || continue
     link_command "$command"
-    copy_entries "$command" "\"$shared/launch.sh\" --basic $command" "$normal"
+    copy_entries "$command" "$(exec_path "$shared/launch.sh") --basic $command" "$normal"
 done
 restart_services

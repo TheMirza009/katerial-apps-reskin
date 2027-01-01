@@ -206,6 +206,7 @@ groups_display="scale-1.25 scale-1.5 scale-2 x11"
 groups_languages="german urdu arabic japanese"
 groups_missing="no-cmake no-compiler no-dev-files no-app"
 groups_updates="update first-build build-fails part-fails own-part-fails crash"
+single_builds="basic-crash first-build build-fails part-fails own-part-fails" # each builds the skin for one app
 everything="normal $groups_colours $groups_fonts $groups_settings $groups_folders $groups_installed $groups_basic $groups_display $groups_languages $groups_missing $groups_updates"
 
 # ── Running ──────────────────────────────────────────────────────────────────
@@ -261,10 +262,19 @@ export -f open_app
 rm -f "$shared_cache/katerial-reskin/failed"
 HOME="$homes" XDG_CACHE_HOME="$shared_cache" "$source_folder/shared/launch.sh" "$source_folder" true
 [[ -f "$shared_cache/katerial-reskin/build/versions" && ! -f "$shared_cache/katerial-reskin/failed" ]] || { cat "$shared_cache/katerial-reskin/build.log"; exit 1; }
+open_cases() { # <how many apps at once> <case ...>
+    for name in "${@:2}"; do
+        prepare "$name"
+        for app in $(cat "$pictures/$name/apps"); do printf '%s\0%s\0' "$pictures/$name" "$app"; done
+    done | xargs -0 -r -n 2 -P "$1" bash -c 'open_app "$@"' _
+}
+# Five builds at once take longer than the time limit, so these cases come last, two at a time.
+builds=() others=()
 for name in "${cases[@]}"; do
-    prepare "$name"
-    for app in $(cat "$pictures/$name/apps"); do printf '%s\0%s\0' "$pictures/$name" "$app"; done
-done | xargs -0 -n 2 -P "$at_once" bash -c 'open_app "$@"' _
+    if [[ " $single_builds " == *" $name "* ]]; then builds+=("$name"); else others+=("$name"); fi
+done
+open_cases "$at_once" "${others[@]}"
+open_cases "$((at_once < 2 ? at_once : 2))" "${builds[@]}"
 
 for name in "${cases[@]}"; do
     ! command -v magick >/dev/null || magick montage "$pictures/$name"/*.png -tile 3x -geometry 860x484+4+4 "$pictures/$name.png" 2>/dev/null

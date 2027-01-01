@@ -35,6 +35,21 @@ sandbox=()
 if [[ -e /dev/rfkill || -n "${KATERIAL_TEST_SANDBOX:-}" ]]; then sandbox=(bwrap --dev-bind / / --perms 1777 --tmpfs /tmp/.X11-unix); fi
 if [[ -e /dev/rfkill ]]; then sandbox+=(--dev-bind /dev/null /dev/rfkill); fi # containers have none
 eval "sandbox+=(${KATERIAL_TEST_SANDBOX:-})"
+# Ends what still writes to our output after the window has closed: this script would wait for it for ever.
+#   end_leftovers, with the output also open as 3
+end_leftovers() {
+    local pipe signal process
+    pipe="$(readlink "/proc/$BASHPID/fd/3")"
+    [[ "$pipe" == pipe:* ]] || return 0
+    for signal in TERM KILL; do
+        for process in $(find /proc/[0-9]*/fd/[12] -lname "${pipe//[\[\]]/?}" 2>/dev/null | cut -d / -f 3 | sort -u); do
+            [[ "$process" == "$BASHPID" ]] || ! kill -s "$signal" "$process" 2>/dev/null || sleep 0.5
+        done
+    done
+}
 # A session bus of its own, without KDE's services: else opened pages count as the user's "Most used pages".
-"${sandbox[@]}" "${fake[@]}" timeout -k 5 "${KATERIAL_TEST_TIMEOUT:-55}" \
-    dbus-run-session --config-file="${KATERIAL_TEST_BUS:-$here/session.conf}" -- cage -- env QT_QPA_PLATFORM="${KATERIAL_TEST_PLATFORM:-wayland}" "$@" 2>&1 | grep -v '^00:\|^(EE)' || true
+{
+    "${sandbox[@]}" "${fake[@]}" timeout -k 5 "${KATERIAL_TEST_TIMEOUT:-55}" \
+        dbus-run-session --config-file="${KATERIAL_TEST_BUS:-$here/session.conf}" -- cage -- env QT_QPA_PLATFORM="${KATERIAL_TEST_PLATFORM:-wayland}" "$@" || true
+    end_leftovers 3>&1
+} 2>&1 | grep -v '^00:\|^(EE)' || true

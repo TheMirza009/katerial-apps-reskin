@@ -7,7 +7,7 @@ tests="$(cd "$(dirname "$0")" && pwd)"
 project="$(cd "$tests/../.." && pwd)"
 pictures="$tests/../build/pictures/install"
 homes="$(mktemp -d)"
-trap 'cp "$homes"/services/*.log "$pictures/" 2>/dev/null; rm -rf "$homes"' EXIT
+trap 'cp "$homes"/services*/*.log "$pictures/" 2>/dev/null; rm -rf "$homes"' EXIT
 rm -rf "$pictures"
 mkdir -p "$pictures"
 unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME QT_STYLE_OVERRIDE
@@ -33,11 +33,12 @@ check() { # <what> <command ...>
 }
 open_page() { "$tests/drive.sh" "wait 5000;$2;shot $pictures/$1.png;quit" systemsettings kcm_katerialreskin >"$HOME/$1.log" 2>&1; }
 chosen() { sed -n "s/^${1:-Apps}=//p" "$HOME/.config/katerialreskinrc"; }
-opens() { [[ "$(sed -n '/^Exec=/{p;q}' "$entries/$1")" == "Exec=\"$installed/skins/$2\""* ]]; } # the entry itself, not its right-click menu
-has_basic() { grep -qF "Exec=\"$installed/shared/launch.sh\" --basic $2" "$entries/$1"; }
+opens() { [[ "$(sed -n '/^Exec=/{p;q}' "$entries/$1")" == "Exec=$installed/skins/$2"* ]]; } # the entry itself, not its right-click menu
+has_basic() { grep -qxF "Exec=$installed/shared/launch.sh --basic $2" <(sed 's/ %[a-zA-Z]$//' "$entries/$1") "$entries/$1"; }
 is_ours() { [[ "$(readlink -f "$(type -P "$1")")" == "$installed/shared/command.sh" ]]; }
 is_normal() { ! is_ours "$1"; }
-answers() { [[ "$(sed -n 's/^Exec=//p' "$services/$1.service" 2>/dev/null)" == "\"$installed/skins/$2/service.sh\"" ]]; }
+answers() { [[ "$(sed -n 's/^Exec=//p' "$services/$1.service" 2>/dev/null)" == "$installed/skins/$2/service.sh" ]]; }
+default_apps() { for type in inode/directory video/mp4; do XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 xdg-mime query default $type; done; }
 has_picture() { [[ -s "$pictures/$1.png" ]]; }
 says() { grep -q "$2" "$HOME/$1.log"; }
 is_built() { "$installed/shared/launch.sh" --build 2>/dev/null; } # also waits for a build that is still running
@@ -51,8 +52,9 @@ everyday() {
     echo '[Desktop Entry]' >"$entries/pavucontrol-qt.desktop"
     printf '#!/bin/sh\n' >"$HOME/.local/bin/plasma-systemmonitor"
     chmod +x "$HOME/.local/bin/plasma-systemmonitor"
-    local before after before_build
+    local before after before_build defaults
     before="$(own_files)"
+    defaults="$(default_apps)"
 
     echo | "$project/install.sh" >"$HOME/install.log" 2>&1 || cat "$HOME/install.log"
     check "Enter means yes" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,haruna,info-center,konsole,system-monitor,system-settings,users,volume-control,wifi-ethernet" ]
@@ -61,16 +63,17 @@ everyday() {
     check "a page opens with the skin by its command" is_ours kcmshell6
     check "Dolphin opens with the skin from the menu, also for folders" opens org.kde.dolphin.desktop dolphin/run.sh
     check "Dolphin opens with the skin by its command" is_ours dolphin
-    check "its normal look is in the right-click menu" grep -qxF 'Exec="/usr/bin/dolphin"' "$entries/org.kde.dolphin.desktop"
+    check "its normal look is in the right-click menu" grep -qxF 'Exec=/usr/bin/dolphin' "$entries/org.kde.dolphin.desktop"
     check "the file dialog of other apps has the skin" answers org.freedesktop.impl.portal.desktop.kde file-dialog
-    check "Ark opens with the skin from the menu, also for archives" grep -qxF "Exec=\"$installed/skins/ark/run.sh\" %U" "$entries/org.kde.ark.desktop"
+    check "Ark opens with the skin from the menu, also for archives" grep -qxF "Exec=$installed/skins/ark/run.sh %U" "$entries/org.kde.ark.desktop"
     check "Ark opens with the skin by its command" is_ours ark
     check "Konsole opens with the skin from the menu" opens org.kde.konsole.desktop konsole/run.sh
     check "Konsole opens with the skin by its command" is_ours konsole
     check "Info Center opens with the skin from the menu" opens org.kde.kinfocenter.desktop info-center/run.sh
     check "Info Center opens with the skin by its command" is_ours kinfocenter
-    check "Haruna opens with the skin from the menu, also for videos" grep -qxF "Exec=\"$installed/skins/haruna/run.sh\" %U" "$entries/org.kde.haruna.desktop"
+    check "Haruna opens with the skin from the menu, also for videos" grep -qxF "Exec=$installed/skins/haruna/run.sh %U" "$entries/org.kde.haruna.desktop"
     check "Haruna opens with the skin by its command" is_ours haruna
+    check "the default apps for folders and videos are the same as before" [ -n "$defaults" -a "$(default_apps)" = "$defaults" ]
     check "there are no extra menu entries" [ -z "$(cd "$entries" && ls | grep -i katerial)" ]
 
     open_page skin-off "$switch;$apply"
@@ -89,8 +92,11 @@ everyday() {
     check "page, normal style: switched on without System Settings" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,haruna,info-center,konsole,system-monitor,users,volume-control,wifi-ethernet" ]
     check "System Settings stays normal" opens systemsettings.desktop system-settings/normal.sh
     check "the others open with the skin" is_ours kcmshell6
+    sed -i 's|^Exec=\([^ ]*\)|Exec="\1"|' "$entries/org.kde.dolphin.desktop" "$services"/*.service # as versions before 0.12.1 wrote them
     "$project/install.sh" --yes >"$HOME/install.log" 2>&1
     check "an update keeps the choice" [ "$(chosen)" = "ark,bluetooth,dolphin,file-dialog,haruna,info-center,konsole,system-monitor,users,volume-control,wifi-ethernet" ]
+    check "and corrects the menu entries of older versions" opens org.kde.dolphin.desktop dolphin/run.sh
+    check "and their services" answers org.freedesktop.impl.portal.desktop.kde file-dialog
     before_build="$(cat "$build/versions")"
     "$project/src/shared/launch.sh" --build 2>/dev/null
     check "the project's own copy does not replace the installed build" [ -s "$build-project/versions" -a "$(cat "$build/versions")" = "$before_build" ]
@@ -136,9 +142,19 @@ everyday() {
 
 # ── Services ─────────────────────────────────────────────────────────────────
 
-# A private D-Bus asks for a file dialog as a browser does.
+# Opens Dolphin from its menu entry, or from a name in its right-click menu, and prints its style.
+open_entry() { # <name for the log> [action]
+    "$tests/drive.sh" "wait 50000" sh -c '
+        python3 -c "import sys; from gi.repository import Gio; app = Gio.DesktopAppInfo.new_from_filename(sys.argv[1]); app.launch_action(sys.argv[2]) if sys.argv[2:] else app.launch()" "$@"
+        sleep 6
+        for process in $(pgrep -x dolphin); do
+            ! grep -qz "^HOME=$HOME\$" "/proc/$process/environ" || echo "style=$(tr "\0" "\n" <"/proc/$process/environ" | sed -n "s/^QT_STYLE_OVERRIDE=//p")"
+        done' _ "$entries/org.kde.dolphin.desktop" "${@:2}" >"$HOME/$1.log" 2>&1
+}
+
+# A private D-Bus asks for a file dialog as a browser does. The home folder has spaces in its name, for paths in quotes.
 services() {
-    new_home services
+    new_home "services with spaces"
     mkdir -p "$services" "$HOME/Files/Folder"
     touch "$HOME/Files/download.zip"
     printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.kde\nExec=/bin/true\n' >"$services/mine.service"
@@ -152,6 +168,10 @@ services() {
     sed "s|<policy|<servicedir>$services</servicedir><servicedir>$HOME/system</servicedir><policy|" "$tests/session.conf" >"$HOME/bus.conf"
     export KATERIAL_TEST_BUS="$HOME/bus.conf"
     ask() { "$tests/drive.sh" "ready;wait 9000;shot $pictures/$1.png;quit" "$tests/ask_service.sh" "$@" >"$HOME/$1.log" 2>&1; }
+    open_entry entry
+    check "in a folder with spaces, a menu entry opens the skin" says entry "^style=Katerial"
+    open_entry entry-action without-skin
+    check "and the one in its right-click menu the normal app" says entry-action "^style=\$"
     ask open-folder "$HOME/Files"
     check "a browser's file dialog opens" has_picture open-folder
     check "with the skin" says open-folder "portal-kde.* style=Katerial"
@@ -278,6 +298,20 @@ broken() {
     check "the page crashes: System Settings opens without it" has_picture page-crashes
     check "and says so" says page-crashes "Opened System Settings without it"
 
+    rm -r "$build"
+    printf '#!/bin/sh\ntouch "$HOME/opened"\n' >"$HOME/app"
+    chmod +x "$HOME/app"
+    PATH="$HOME:$PATH" "$installed/shared/launch.sh" "$installed/shared" app 2>/dev/null &
+    sleep 4
+    check "the skin is being built" [ -d "$build.new" ]
+    kill $!
+    wait $!
+    sleep 1
+    check "stopped while it builds: no app opens" [ ! -e "$HOME/opened" ]
+    check "and the build is stopped too" [ -z "$(pgrep -f "$build.new")" ]
+    check "and it does not count as failed" [ ! -e "$XDG_CACHE_HOME/katerial-reskin/failed" ]
+    PATH="$HOME:$PATH" "$installed/shared/launch.sh" "$installed/shared" app 2>/dev/null
+    check "the next start builds the skin and opens the app" [ -e "$HOME/opened" -a -s "$build/versions" ]
     rm -r "$build"
     echo 'this does not compile' >>"$installed/shared/settings/page.cpp"
     open_page no-page "wait 100"
